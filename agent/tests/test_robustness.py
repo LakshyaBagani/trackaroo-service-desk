@@ -350,3 +350,17 @@ def test_chain_skips_providers_without_a_key(monkeypatch):
     _chain_env(monkeypatch)
     monkeypatch.delenv("GEMINI_API_KEY")
     assert [e.label for e in config.load().chain] == ["groq:m-free", "openai:m-paid"]
+
+
+def test_chain_moves_on_instead_of_queueing_behind_a_full_rate_window(tmp_path, monkeypatch):
+    _chain_env(monkeypatch)
+    monkeypatch.setenv("GROQ_TPM", "1")          # the first call fills the minute's budget
+    router = HostRouter({"groq": (200, {}), "gemini": (200, {})})
+    p = make_pipeline(router, tmp_path)
+    asyncio.run(p.process(THREAD))
+    t0 = time.monotonic()
+    second = {**THREAD, "thread_id": "D044b"}
+    t = asyncio.run(p.process(second))
+    assert t["booking"]["status"] in ("booked", "awaiting_customer")
+    assert p.llm.stats["answered_by"] == {"groq:m-free": 1, "gemini:m-free2": 1}
+    assert time.monotonic() - t0 < 15             # did not wait ~60 s for groq's window

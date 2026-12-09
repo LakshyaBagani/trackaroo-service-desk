@@ -67,7 +67,9 @@ class SlidingLimiter:
         while self.events and now - self.events[0][0] >= 60:
             self.events.popleft()
 
-    async def acquire(self, tokens: int, deadline: float):
+    async def acquire(self, tokens: int, deadline: float, max_wait: float | None = None):
+        """Wait for capacity. With max_wait, refuse (RateLimited) rather than wait longer than that,
+        so the caller can move to another model instead of queueing."""
         if not self.rpm and not self.tpm:
             return
         async with self.lock:
@@ -83,6 +85,8 @@ class SlidingLimiter:
                 wait = 60 - (now - self.events[0][0]) + 0.05
                 if now + wait > deadline:
                     raise RateLimited("client-side limiter: no capacity before deadline")
+                if max_wait is not None and wait > max_wait:
+                    raise RateLimited(f"client-side limiter: {wait:.0f}s until capacity")
                 await asyncio.sleep(wait)
 
 
@@ -163,7 +167,7 @@ class LLMClient:
             # (at least 20 s), so a hung or rate-limited provider still leaves room for the next.
             share = left if i == n - 1 else max(min(left, 20.0), left * 0.55)
             try:
-                out = await self._complete(ep, system, user, usage, min(deadline, now + share))
+                out = await self._complete(ep, system, user, usage, min(deadline, now + share), spill=i < n - 1)
             except LLMError as e:
                 last = e
                 usage.attempts.append({"model": ep.label, "status": f"failover: {str(e)[:120]}", "ms": 0})
@@ -175,13 +179,16 @@ class LLMClient:
             return out
         raise last or LLMError("no LLM endpoint could answer in time")
 
-    async def _complete(self, ep, system, user, usage: Usage, deadline: float) -> dict:
+    # With another model after this one, never wait longer than this for capacity: move on.
+    SPILL_WAIT_S = 2.0
+
+    async def _complete(self, ep, system, user, usage: Usage, deadline: float, spill: bool = False) -> dict:
         model = ep.label
         url = ep.base_url + "/chat/completions"
         headers = {"Content-Type": "application/json"}
         if ep.api_key:
             headers["Authorization"] = "Bearer " + ep.api_key
-        est_tokens = (len(system) + len(user)) // 3 + 800
+        est_tokens = (len(system) + len(user)) // 4 + 700  # ~4 chars/token, plus the answer
         transient = rl = 0
         json_retry = False
         while True:
@@ -189,7 +196,7 @@ class LLMClient:
             if remaining < 4:
                 raise LLMError("thread time budget exhausted before LLM answered")
             body = self._body(ep, system, user)
-            await self.limiters[ep.label].acquire(est_tokens, deadline)
+            await self.limiters[ep.label].acquire(est_tokens, deadline, self.SPILL_WAIT_S if spill else None)
             t0 = time.monotonic()
             try:
                 async with self.sem:
@@ -236,7 +243,7 @@ class LLMClient:
             if r.status_code == 400:
                 msg = r.text
                 newly = [p for p in ("temperature", "reasoning_effort", "response_format")
-                         if p in body and p in msg and p not in self.dropped[ep.label]]
+                         if p in body and p in msg]
                 if newly:
                     self.dropped[ep.label].update(newly)
                     continue
@@ -248,7 +255,7 @@ class LLMClient:
                 usage.rate_limited += 1
                 self.stats["rate_limited"] += 1
                 wait = _retry_after(r) or min(2 ** rl, 20)
-                if rl > 4 or time.monotonic() + wait > deadline - 6:
+                if rl > 4 or time.monotonic() + wait > deadline - 6 or (spill and wait > self.SPILL_WAIT_S):
                     raise RateLimited(f"429 from {model}")
                 await asyncio.sleep(wait)
                 continue
