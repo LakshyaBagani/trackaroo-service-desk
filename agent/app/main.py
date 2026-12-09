@@ -45,6 +45,15 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Trackaroo Service Desk Agent", lifespan=lifespan)
 
 
+@app.middleware("http")
+async def always_fresh_pages(request: Request, call_next):
+    """Pages and results.json change on every deploy; make browsers revalidate instead of showing a stale copy."""
+    resp = await call_next(request)
+    if resp.headers.get("content-type", "").startswith("text/html") or request.url.path.endswith("results.json"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 @app.post("/process")
 async def process(request: Request):
     try:
