@@ -364,3 +364,13 @@ def test_chain_moves_on_instead_of_queueing_behind_a_full_rate_window(tmp_path, 
     assert t["booking"]["status"] in ("booked", "awaiting_customer")
     assert p.llm.stats["answered_by"] == {"groq:m-free": 1, "gemini:m-free2": 1}
     assert time.monotonic() - t0 < 15             # did not wait ~60 s for groq's window
+
+
+def test_a_model_refusing_on_billing_is_skipped_for_a_while(tmp_path, monkeypatch):
+    _chain_env(monkeypatch, "gemini:m-g,groq:m-q,openai:m-paid")
+    router = HostRouter({"gemini": (402, {}), "groq": (200, {})})
+    p = make_pipeline(router, tmp_path)
+    asyncio.run(p.process(THREAD))
+    asyncio.run(p.process({**THREAD, "thread_id": "D044c"}))
+    assert router.hosts == ["gemini", "groq", "groq"]      # gemini tried once, then skipped
+    assert p.llm.stats["answered_by"] == {"groq:m-q": 2}

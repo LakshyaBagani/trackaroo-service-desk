@@ -29,6 +29,10 @@ class RateLimited(LLMError):
     pass
 
 
+class Unusable(LLMError):
+    """Auth or billing refused (401/402/403): retrying soon will not help."""
+
+
 class Usage:
     """Per-thread accounting that ends up in the ticket's `usage` field."""
 
@@ -138,6 +142,7 @@ class LLMClient:
         # per endpoint: its own rate window and its own memory of rejected parameters
         self.limiters = {ep.label: SlidingLimiter(ep.rpm, ep.tpm) for ep in self.endpoints}
         self.dropped = {ep.label: set() for ep in self.endpoints}
+        self.cooldown = {}  # label -> monotonic time until which the endpoint is skipped
         self.sem = asyncio.Semaphore(max(1, s.max_concurrency))
         self.stats = {"calls": 0, "rate_limited": 0, "errors": 0, "fallback_used": 0,
                       "chain": [ep.label for ep in self.endpoints], "answered_by": {}}
@@ -166,10 +171,14 @@ class LLMClient:
             # The last endpoint may use all the time left. Earlier ones get just over half of it
             # (at least 20 s), so a hung or rate-limited provider still leaves room for the next.
             share = left if i == n - 1 else max(min(left, 20.0), left * 0.55)
+            if i < n - 1 and self.cooldown.get(ep.label, 0) > now:
+                continue  # refused auth/billing a moment ago: skip it for a while, keep the last one
             try:
                 out = await self._complete(ep, system, user, usage, min(deadline, now + share), spill=i < n - 1)
             except LLMError as e:
                 last = e
+                if isinstance(e, Unusable):
+                    self.cooldown[ep.label] = time.monotonic() + self.COOLDOWN_S
                 usage.attempts.append({"model": ep.label, "status": f"failover: {str(e)[:120]}", "ms": 0})
                 continue
             usage.answered_by = ep.label
@@ -181,6 +190,8 @@ class LLMClient:
 
     # With another model after this one, never wait longer than this for capacity: move on.
     SPILL_WAIT_S = 2.0
+    # After a 401/402/403 (bad key, billing), skip that model for this long before trying again.
+    COOLDOWN_S = 300.0
 
     async def _complete(self, ep, system, user, usage: Usage, deadline: float, spill: bool = False) -> dict:
         model = ep.label
@@ -270,4 +281,6 @@ class LLMClient:
                 continue
 
             self.stats["errors"] += 1
+            if r.status_code in (401, 402, 403):
+                raise Unusable(f"HTTP {r.status_code}: {r.text[:300]}")
             raise LLMError(f"HTTP {r.status_code}: {r.text[:300]}")
