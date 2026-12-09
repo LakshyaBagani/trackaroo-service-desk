@@ -1,0 +1,38 @@
+{
+  "thread_id": "D062",
+  "expected": {
+    "customer_id": "C0023",
+    "intent": "pickup_drop",
+    "vehicle": {
+      "model": "Mahindra Scorpio-N",
+      "reg_number": "KA51RR1591"
+    },
+    "issue_category": "none",
+    "urgency": "high",
+    "mood": "positive",
+    "requested_slot": {
+      "date": "2027-01-15",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0115E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "dealer_replies"
+  ],
+  "notes": "Job J96832 ready; last msg asks drop today 6-7pm -> pickup_drop, Fri 15 evening (free). Today = high. 'Great thanks!' = positive. No repair issue -> none."
+}

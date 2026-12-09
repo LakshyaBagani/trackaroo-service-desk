@@ -4,3 +4,6 @@ __pycache__/
 eval/outputs/
 .venv/
 node_modules/
+.arena/
+.shared-context/
+eval/_partial_terra_unlabelled/

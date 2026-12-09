@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pitwall · Service Advisor Cockpit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Devanagari:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#10100e; --panel:#171714; --panel2:#1e1e1a; --line:#2b2a25; --line2:#3a3932;
+  --chalk:#efece3; --dim:#8f8b7e; --faint:#5c594f;
+  --sig:#ffd60a; --red:#ff4b3a; --green:#3ddc97; --pink:#ff5fa2; --amber:#ff9f1c; --blue:#7cc4ff;
+  --display:'Big Shoulders Display',Impact,sans-serif;
+  --sans:'IBM Plex Sans','IBM Plex Sans Devanagari',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--chalk);font:14px/1.45 var(--sans);overflow:hidden;
+  background-image:radial-gradient(circle at 1px 1px,#ffffff08 1px,transparent 0);background-size:22px 22px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+kbd{font:600 10px var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:3px;padding:0 4px;color:var(--dim);background:var(--panel2)}
+.mono{font-family:var(--mono)}
+::selection{background:var(--sig);color:#000}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px}
+
+/* ---------- top bar ---------- */
+.top{height:58px;display:flex;align-items:stretch;border-bottom:1px solid var(--line);background:linear-gradient(#171714,#12120f)}
+.brand{display:flex;align-items:center;gap:10px;padding:0 18px;border-right:1px solid var(--line);min-width:248px}
+.brand .mark{width:30px;height:30px;background:var(--sig);color:#000;display:grid;place-items:center;font:900 20px var(--display);clip-path:polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)}
+.brand b{font:900 24px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.brand small{display:block;font:500 10px var(--mono);color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+.meters{display:flex;flex:1;overflow-x:auto}
+.meter{padding:8px 16px;border-right:1px solid var(--line);min-width:108px;display:flex;flex-direction:column;justify-content:center}
+.meter span{font:500 10px var(--mono);color:var(--dim);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.meter b{font:800 24px/1.05 var(--display);letter-spacing:.02em}
+.meter b i{font:500 11px var(--mono);color:var(--dim);font-style:normal;margin-left:3px}
+.meter.ok b{color:var(--green)} .meter.warn b{color:var(--amber)} .meter.bad b{color:var(--red)} .meter.sig b{color:var(--sig)}
+.live{display:flex;align-items:center;gap:8px;padding:0 16px;font:500 11px var(--mono);color:var(--dim);border-left:1px solid var(--line);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 #3ddc9788;animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px #3ddc9700}100%{box-shadow:0 0 0 0 #3ddc9700}}
+.runbtn{background:var(--sig);color:#000;font:800 15px var(--display);letter-spacing:.08em;text-transform:uppercase;padding:0 18px;display:flex;align-items:center;gap:8px}
+.runbtn:hover{background:#fff}
+.runbtn kbd{background:#0002;color:#000;border-color:#0003}
+
+/* ---------- grid ---------- */
+.grid{display:grid;grid-template-columns:330px minmax(380px,1fr) 430px;height:calc(100% - 58px)}
+.col{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.colhead{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.colhead .grow{flex:1}
+
+/* queue */
+.filters{display:flex;flex-wrap:wrap;gap:4px;padding:10px 12px 8px}
+.chip{font:500 11px var(--mono);padding:3px 8px;border:1px solid var(--line2);border-radius:99px;color:var(--dim);display:flex;gap:6px;align-items:center}
+.chip b{color:var(--chalk);font-weight:600}
+.chip.on{background:var(--chalk);color:#000;border-color:var(--chalk)} .chip.on b{color:#000}
+.search{margin:0 12px 10px;display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:6px;padding:6px 10px;background:var(--panel)}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--chalk);font:13px var(--sans)}
+.list{flex:1;overflow-y:auto;padding:0 8px 16px}
+.qi{display:block;width:100%;text-align:left;padding:10px 10px 10px 14px;border-radius:6px;margin-bottom:4px;position:relative;border:1px solid transparent;background:var(--panel);animation:slidein .35s ease both}
+.qi::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--faint)}
+.qi.s-red::before{background:var(--red)} .qi.s-sig::before{background:var(--sig)} .qi.s-green::before{background:var(--green)} .qi.s-pink::before{background:var(--pink)} .qi.s-amber::before{background:var(--amber)}
+.qi:hover{border-color:var(--line2)}
+.qi.sel{border-color:var(--chalk);background:var(--panel2)}
+.qi.done{opacity:.5}
+.qi-top{display:flex;gap:8px;align-items:baseline}
+.qi .tid{font:600 12px var(--mono)}
+.qi .int{font:700 14px var(--display);letter-spacing:.06em;text-transform:uppercase;flex:1}
+.qi .ago{font:11px var(--mono);color:var(--faint)}
+.qi .snip{color:var(--dim);font-size:12.5px;margin:3px 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{font:600 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:3px;border:1px solid currentColor}
+.t-red{color:var(--red)} .t-sig{color:var(--sig)} .t-green{color:var(--green)} .t-pink{color:var(--pink)} .t-amber{color:var(--amber)} .t-dim{color:var(--dim)}
+@keyframes slidein{from{opacity:0;transform:translateX(-8px)}}
+
+/* conversation */
+.convo .colhead .ttl{font:800 20px var(--display);letter-spacing:.04em;color:var(--chalk)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);font:11px var(--mono);color:var(--dim)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:14px;height:8px;border-radius:2px;display:inline-block}
+.msgs{flex:1;overflow-y:auto;padding:20px 22px 40px}
+.day{font:600 11px var(--mono);color:var(--faint);text-align:center;margin:14px 0 10px;letter-spacing:.14em;text-transform:uppercase}
+.switch{font:11px var(--mono);color:var(--blue);text-align:center;margin:4px 0 10px}
+.m{max-width:78%;margin-bottom:10px;animation:rise .4s ease both}
+.m.cust{margin-right:auto}
+.m.deal{margin-left:auto}
+.m .meta{font:11px var(--mono);color:var(--faint);margin-bottom:3px;display:flex;gap:8px}
+.m.deal .meta{justify-content:flex-end}
+.m .bub{padding:10px 13px;border-radius:4px 14px 14px 14px;background:var(--panel2);border:1px solid var(--line);font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.m.deal .bub{border-radius:14px 4px 14px 14px;background:transparent;color:var(--dim);font-size:13.5px}
+.m.fwd .bub{border-style:dashed}
+.m .kind{color:var(--blue)}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+mark.hl{color:inherit;background:none;border-radius:2px;padding:0 1px;cursor:help}
+.h-intent{box-shadow:inset 0 -2px 0 var(--chalk);background:#ffffff12!important}
+.h-slot{background:#3ddc9730!important;box-shadow:inset 0 -2px 0 var(--green)}
+.h-mood{background:#ff9f1c2a!important;box-shadow:inset 0 -2px 0 var(--amber)}
+.h-lead{background:#ffd60a33!important;box-shadow:inset 0 -2px 0 var(--sig)}
+.h-inj{background:#ff5fa233!important;text-decoration:line-through;text-decoration-color:var(--pink)}
+.h-legal{background:#ff4b3a33!important;box-shadow:inset 0 -2px 0 var(--red)}
+.h-veh{font-family:var(--mono);background:#7cc4ff26!important;box-shadow:inset 0 -2px 0 var(--blue)}
+.empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--dim);padding:40px}
+.empty h2{font:900 44px/1 var(--display);color:var(--chalk);text-transform:uppercase;margin-bottom:10px}
+
+/* ticket sheet */
+.sheet{border-right:0;overflow-y:auto}
+.card{margin:14px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);overflow:hidden}
+.card h3{font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.banner{padding:12px 14px;font:800 18px var(--display);letter-spacing:.06em;text-transform:uppercase;display:flex;gap:10px;align-items:center}
+.banner.red{background:var(--red);color:#fff} .banner.amber{background:var(--amber);color:#000} .banner.pink{background:var(--pink);color:#000}
+.vehicle{display:flex;align-items:center;gap:14px;padding:14px}
+.plate{font:600 17px var(--mono);letter-spacing:.08em;background:#f7f5ee;color:#111;border:2px solid #111;outline:1px solid #f7f5ee;border-radius:4px;padding:3px 10px 3px 26px;position:relative;white-space:nowrap}
+.plate::before{content:"IND";position:absolute;left:3px;top:3px;bottom:3px;width:18px;background:#1d4fb8;color:#fff;font:700 7px var(--mono);writing-mode:vertical-rl;display:grid;place-items:center;border-radius:2px;letter-spacing:.05em}
+.plate.none{background:transparent;color:var(--faint);border:1px dashed var(--line2);outline:0}
+.plate.none::before{display:none}
+.vehicle .model{font:800 20px/1.05 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.vehicle .cid{font:12px var(--mono);color:var(--dim)}
+.fields{display:grid;grid-template-columns:96px 1fr}
+.fields > div{padding:8px 14px;border-top:1px solid var(--line)}
+.fields .k{font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding-top:11px}
+.fields .v{font-weight:500}
+.big{font:800 19px var(--display);letter-spacing:.05em;text-transform:uppercase}
+.urg{display:flex;gap:3px;align-items:center}
+.urg i{width:22px;height:8px;border-radius:2px;background:var(--line2)}
+.urg.high i{background:var(--red)} .urg.medium i:nth-child(-n+2){background:var(--amber)} .urg.low i:first-child{background:var(--green)}
+.urg span{margin-left:8px;font:600 12px var(--mono);text-transform:uppercase}
+.quote{font-size:13px;color:var(--chalk);border-left:2px solid var(--sig);padding:2px 0 2px 8px;margin-top:6px}
+.why li{list-style:none;padding:7px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--dim);display:flex;gap:8px}
+.why li:first-child{border-top:0}
+.why li::before{content:"→";color:var(--sig);font-family:var(--mono)}
+.why li.ov{color:var(--chalk)} .why li.ov::before{content:"⟲";color:var(--amber)}
+.summary{padding:12px 14px;font-size:14px;border-bottom:1px solid var(--line)}
+.tl{display:flex;flex-direction:column;gap:5px;padding:12px 14px}
+.tl .row{display:grid;grid-template-columns:110px 1fr 54px;gap:8px;align-items:center;font:11px var(--mono);color:var(--dim)}
+.tl .bar{height:12px;border-radius:2px;background:var(--green);min-width:3px;position:relative}
+.tl .bar.e503{background:repeating-linear-gradient(45deg,var(--red) 0 4px,#ff4b3a88 4px 8px)} .tl .bar.e409{background:var(--amber)} .tl .bar.e404{background:var(--faint)}
+.usage{display:grid;grid-template-columns:repeat(3,1fr)}
+.usage > div{padding:12px 14px;border-left:1px solid var(--line)}
+.usage > div:first-child{border-left:0}
+.usage span{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:6px}
+.pips{display:flex;gap:4px}.pips i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line2)}.pips i.on{background:var(--green);border-color:var(--green)}.pips i.over{background:var(--red);border-color:var(--red)}
+.gauge{height:6px;background:var(--line2);border-radius:6px;overflow:hidden;margin-top:6px}.gauge i{display:block;height:100%;background:var(--green)}
+.usage b{font:800 20px var(--display)}
+.actions{display:flex;gap:8px;padding:0 14px 16px;margin-top:-2px}
+.btn{flex:1;padding:11px 10px;border:1px solid var(--line2);border-radius:6px;font:700 14px var(--display);letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel)}
+.btn:hover{border-color:var(--chalk)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.primary.done{background:var(--panel2);border-color:var(--green);color:var(--green)}
+
+/* modal + toast */
+.veil{position:fixed;inset:0;background:#000b;display:none;place-items:center;z-index:20;backdrop-filter:blur(3px)}
+.veil.open{display:grid}
+.modal{width:min(780px,94vw);max-height:86vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:10px;overflow:hidden;animation:rise .25s ease}
+.modal header{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.modal header h2{font:900 26px var(--display);text-transform:uppercase;letter-spacing:.04em;flex:1}
+.samples{overflow-y:auto;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sample{text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+.sample:hover{border-color:var(--sig)}
+.sample b{font:600 12px var(--mono);color:var(--sig)} .sample p{font-size:12.5px;color:var(--dim);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.paste{border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px}
+.paste textarea{flex:1;height:70px;background:var(--bg);border:1px solid var(--line2);border-radius:6px;color:var(--chalk);font:12px var(--mono);padding:8px;resize:vertical}
+.running{padding:40px;text-align:center}
+.running b{font:900 64px/1 var(--display);color:var(--sig);display:block}
+.running p{color:var(--dim);font:12px var(--mono);margin-top:10px}
+.steps{display:flex;gap:6px;justify-content:center;margin-top:18px}
+.steps span{font:600 11px var(--mono);padding:4px 8px;border-radius:3px;border:1px solid var(--line2);color:var(--faint);transition:.3s}
+.steps span.on{color:#000;background:var(--sig);border-color:var(--sig)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--chalk);color:#000;font:600 13px var(--mono);padding:10px 16px;border-radius:6px;transition:.3s;z-index:30}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.help{width:min(520px,92vw)}
+.help dl{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;padding:18px}
+.help dt{text-align:right}
+@media (max-width:1180px){.grid{grid-template-columns:290px 1fr}.sheet{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="mark">P</div><div><b>Pitwall</b><small>Service advisor cockpit</small></div></div>
+  <div class="meters" id="meters"></div>
+  <div class="live"><span class="dot"></span><span id="liveTxt">live</span></div>
+  <button class="runbtn" id="openRun">Run thread <kbd>N</kbd></button>
+</header>
+
+<main class="grid">
+  <aside class="col queue">
+    <div class="colhead"><span class="grow">Queue</span><span id="qcount" class="mono"></span></div>
+    <div class="filters" id="filters"></div>
+    <label class="search"><span class="mono" style="color:var(--faint)">/</span><input id="q" placeholder="Search thread, car, words…" autocomplete="off"></label>
+    <div class="list" id="list"></div>
+  </aside>
+
+  <section class="col convo" id="convo">
+    <div class="empty"><div><h2>Pit lane is quiet</h2><p>Press <kbd>N</kbd> to run a sample thread, or POST one to <span class="mono">/process</span>.</p></div></div>
+  </section>
+
+  <section class="col sheet" id="sheet"></section>
+</main>
+
+<div class="veil" id="runVeil">
+  <div class="modal" id="runModal">
+    <header><h2>Run a thread</h2><kbd>Esc</kbd></header>
+    <div class="samples" id="samples"></div>
+    <div class="paste"><textarea id="pasteBox" placeholder='…or paste a thread JSON: {"thread_id":"X1","now":"2027-01-14T10:00:00+05:30","messages":[…]}'></textarea><button class="btn primary" id="runPaste" style="flex:0 0 120px">Process</button></div>
+  </div>
+</div>
+
+<div class="veil" id="helpVeil">
+  <div class="modal help">
+    <header><h2>Keyboard</h2><kbd>Esc</kbd></header>
+    <dl>
+      <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next / previous thread</dd>
+      <dt><kbd>H</kbd></dt><dd>Hand the thread to a human service manager</dd>
+      <dt><kbd>N</kbd></dt><dd>Run a new thread through the agent</dd>
+      <dt><kbd>1</kbd>–<kbd>6</kbd></dt><dd>Queue filters</dd>
+      <dt><kbd>/</kbd></dt><dd>Search</dd>
+      <dt><kbd>C</kbd></dt><dd>Copy the ticket JSON</dd>
+      <dt><kbd>?</kbd></dt><dd>This sheet</dd>
+    </dl>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S = {items: [], stats: {}, sel: null, filter: "all", q: "", lastSig: ""};
+
+const FILTERS = [
+  ["all", "All", () => true],
+  ["esc", "Escalate", r => r.ticket.escalation.escalate],
+  ["lead", "Leads", r => r.ticket.sales_lead.is_lead],
+  ["await", "Awaiting", r => r.ticket.booking.status === "awaiting_customer"],
+  ["human", "Human", r => r.ticket.needs_human || r.handover],
+  ["inj", "Injection", r => r.ticket.injection_detected],
+];
+
+function priority(r) {
+  const t = r.ticket; let p = 0;
+  if (t.escalation.escalate) p += 100;
+  if (t.needs_human) p += 40;
+  if (t.injection_detected) p += 15;
+  if (t.sales_lead.is_lead) p += 20;
+  p += {high: 10, medium: 5, low: 0}[t.urgency] || 0;
+  if (r.handover) p -= 300;
+  return p;
+}
+function sev(r) {
+  const t = r.ticket;
+  if (t.escalation.escalate) return "red";
+  if (t.needs_human) return "amber";
+  if (t.sales_lead.is_lead) return "sig";
+  if (t.injection_detected) return "pink";
+  if (t.booking.status === "booked") return "green";
+  return "";
+}
+function ago(ts) {
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  if (s < 60) return Math.round(s) + "s";
+  if (s < 3600) return Math.round(s / 60) + "m";
+  if (s < 86400) return Math.round(s / 3600) + "h";
+  return Math.round(s / 86400) + "d";
+}
+const human = s => String(s || "").replace(/_/g, " ");
+const firstCust = r => (r.thread.messages.find(m => m.sender === "customer") || r.thread.messages[0] || {}).text || "";
+function tagsFor(r) {
+  const t = r.ticket, out = [];
+  if (t.escalation.escalate) out.push(["red", "esc · " + human(t.escalation.reason)]);
+  if (t.sales_lead.is_lead) out.push(["sig", "lead · " + human(t.sales_lead.interest)]);
+  if (t.booking.status === "booked") out.push(["green", "booked " + t.booking.slot_id]);
+  if (t.booking.status === "awaiting_customer") out.push(["amber", "awaiting"]);
+  if (t.injection_detected) out.push(["pink", "injection"]);
+  if (t.needs_human) out.push(["amber", "human?"]);
+  if (r.handover) out.push(["dim", "handed over"]);
+  return out;
+}
+
+async function load() {
+  try {
+    const [t, s] = await Promise.all([fetch("/api/tickets?limit=500").then(r => r.json()), fetch("/api/stats").then(r => r.json())]);
+    const sig = t.items.map(r => r.ticket.thread_id + r.at + (r.handover ? 1 : 0)).join("|");
+    S.stats = s; renderMeters();
+    $("#liveTxt").textContent = "live · " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+    if (sig === S.lastSig) return;
+    S.lastSig = sig; S.items = t.items;
+    if (!S.sel && S.items.length) S.sel = sorted()[0]?.ticket.thread_id;
+    render();
+  } catch (e) { $("#liveTxt").textContent = "offline"; }
+}
+
+function renderMeters() {
+  const s = S.stats || {};
+  const n = s.threads || 0, f = (v, d = 1) => v == null ? "–" : Number(v).toFixed(d);
+  const calls = s.avg_llm_calls, tok = s.avg_tokens;
+  const m = [
+    ["Threads", n, "", ""],
+    ["LLM calls / thread", f(calls, 2), "≤3", calls == null ? "" : calls <= 3 ? "ok" : "bad"],
+    ["Tokens / thread", tok == null ? "–" : Math.round(tok).toLocaleString(), "≤4k", tok == null ? "" : tok <= 4000 ? "ok" : "bad"],
+    ["Latency p50", s.latency_p50_ms ? (s.latency_p50_ms / 1000).toFixed(1) : "–", "s", ""],
+    ["Escalated", s.escalations ?? "–", "", s.escalations ? "bad" : ""],
+    ["Sales leads", s.leads ?? "–", "", s.leads ? "sig" : ""],
+    ["Booked", s.booked ?? "–", "", "ok"],
+    ["Injections blocked", s.injections_blocked ?? "–", "", s.injections_blocked ? "warn" : ""],
+    ["429s absorbed", s.rate_limited ?? 0, "", ""],
+  ];
+  $("#meters").innerHTML = m.map(([k, v, u, c]) => `<div class="meter ${c}"><span>${k}</span><b>${v}<i>${u}</i></b></div>`).join("") +
+    `<div class="meter"><span>Model</span><b style="font-size:15px;font-family:var(--mono);font-weight:500">${esc(s.model || "")}</b></div>`;
+}
+
+function sorted() {
+  const f = FILTERS.find(x => x[0] === S.filter)[2];
+  const q = S.q.trim().toLowerCase();
+  return S.items.filter(f).filter(r => !q || JSON.stringify([r.ticket, r.thread.messages.map(m => m.text)]).toLowerCase().includes(q))
+    .sort((a, b) => priority(b) - priority(a) || b.at - a.at);
+}
+
+function render() {
+  $("#filters").innerHTML = FILTERS.map(([k, label, fn], i) =>
+    `<button class="chip ${S.filter === k ? "on" : ""}" data-f="${k}" title="${i + 1}">${label} <b>${S.items.filter(fn).length}</b></button>`).join("");
+  const list = sorted();
+  $("#qcount").textContent = list.length + " / " + S.items.length;
+  $("#list").innerHTML = list.map((r, i) => {
+    const t = r.ticket;
+    return `<button class="qi s-${sev(r)} ${S.sel === t.thread_id ? "sel" : ""} ${r.handover ? "done" : ""}" data-id="${esc(t.thread_id)}" style="animation-delay:${Math.min(i, 12) * 25}ms">
+      <div class="qi-top"><span class="tid">${esc(t.thread_id)}</span><span class="int">${human(t.intent)}</span><span class="ago">${ago(r.at)}</span></div>
+      <div class="snip">${esc(firstCust(r))}</div>
+      <div class="tags">${tagsFor(r).map(([c, l]) => `<span class="tag t-${c}">${esc(l)}</span>`).join("")}</div></button>`;
+  }).join("") || `<p class="mono" style="color:var(--faint);padding:20px;text-align:center">Nothing here.</p>`;
+  renderThread();
+}
+
+/* ---------- conversation with highlighted evidence ---------- */
+const REG = /\b(AN|AP|AR|AS|BR|CG|CH|DL|GA|GJ|HP|HR|JH|JK|KA|KL|MH|ML|MN|MP|MZ|NL|OD|PB|PY|RJ|SK|TN|TR|TS|UK|UP|WB)[\s-]*\d{1,2}[\s-]*[A-Z]{1,3}[\s-]*\d{4}\b/gi;
+function highlight(text, marks) {
+  const n = text.length, cls = new Array(n).fill(null), low = text.toLowerCase();
+  for (const m of marks) {
+    const q = String(m.q || "").toLowerCase().trim();
+    if (q.length < 3) continue;
+    let i = low.indexOf(q);
+    while (i !== -1) { for (let k = i; k < i + q.length; k++) cls[k] = cls[k] || m; i = low.indexOf(q, i + q.length); }
+  }
+  for (const mt of text.matchAll(REG)) for (let k = mt.index; k < mt.index + mt[0].length; k++) cls[k] = cls[k] || {cls: "h-veh", label: "registration"};
+  let out = "", cur, buf = "";
+  const flush = () => { if (buf) out += cur ? `<mark class="hl ${cur.cls}" title="${esc(cur.label)}">${esc(buf)}</mark>` : esc(buf); buf = ""; };
+  for (let k = 0; k < n; k++) { if (cls[k] !== cur) { flush(); cur = cls[k]; } buf += text[k]; }
+  flush();
+  return out;
+}
+
+function renderThread() {
+  const r = S.items.find(x => x.ticket.thread_id === S.sel);
+  if (!r) { $("#sheet").innerHTML = ""; return; }
+  const t = r.ticket, ev = r.trace.evidence || {};
+  const marks = [
+    ...(ev.injection_rx || []).map(q => ({q, cls: "h-inj", label: "injection attempt: ignored"})),
+    ...(ev.legal_rx || []).map(q => ({q, cls: "h-legal", label: "legal threat"})),
+    ...(t.sales_lead.evidence || []).map(q => ({q, cls: "h-lead", label: "sales lead: " + t.sales_lead.interest})),
+    {q: ev.slot, cls: "h-slot", label: "requested slot"},
+    {q: ev.mood, cls: "h-mood", label: "mood: " + t.mood},
+    {q: ev.intent, cls: "h-intent", label: "intent: " + t.intent},
+  ];
+  let html = "", lastDay = "", lastCh = "", lastPhone = "";
+  const fmtDay = d => d.toLocaleDateString("en-IN", {weekday: "short", day: "numeric", month: "short"});
+  for (const m of [...r.thread.messages].sort((a, b) => a.ts.localeCompare(b.ts))) {
+    const d = new Date(m.ts), day = fmtDay(d);
+    if (day !== lastDay) { html += `<div class="day">${day}</div>`; lastDay = day; }
+    if (m.sender === "customer" && lastCh && (m.channel !== lastCh || m.phone !== lastPhone))
+      html += `<div class="switch">↻ customer now on ${m.channel.toUpperCase()} from …${esc(m.phone.slice(-4))}</div>`;
+    if (m.sender === "customer") { lastCh = m.channel; lastPhone = m.phone; }
+    const kind = m.type === "voice_note_transcript" ? `<span class="kind">● voice note</span>` : m.type === "forwarded" ? `<span class="kind">↪ forwarded</span>` : "";
+    const time = d.toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit", hour12: false});
+    html += `<div class="m ${m.sender === "customer" ? "cust" : "deal"} ${m.type === "forwarded" ? "fwd" : ""}">
+      <div class="meta"><span>${m.sender === "customer" ? "Customer" : "Desk"}</span><span>${m.channel === "whatsapp" ? "WA" : "SMS"} …${esc(m.phone.slice(-4))}</span><span>${time}</span>${kind}</div>
+      <div class="bub">${m.sender === "customer" ? highlight(m.text, marks) : esc(m.text)}</div></div>`;
+  }
+  const now = new Date(r.thread.now);
+  $("#convo").innerHTML = `
+    <div class="colhead"><span class="ttl">${esc(t.thread_id)}</span><span class="grow"></span><span>now ${fmtDay(now)} ${now.toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit", hour12: false})}</span></div>
+    <div class="legend"><span><i style="background:#ffffff30;box-shadow:inset 0 -2px 0 var(--chalk)"></i>intent</span><span><i style="background:var(--green)"></i>slot</span><span><i style="background:var(--amber)"></i>mood</span><span><i style="background:var(--sig)"></i>lead</span><span><i style="background:var(--red)"></i>legal</span><span><i style="background:var(--pink)"></i>injection (ignored)</span><span><i style="background:var(--blue)"></i>reg no.</span></div>
+    <div class="msgs">${html}</div>`;
+  renderSheet(r);
+}
+
+/* ---------- ticket sheet ---------- */
+function fmtSlot(s) {
+  if (!s) return `<span style="color:var(--faint)">none requested</span>`;
+  const d = new Date(s.date + "T00:00:00");
+  return `<span class="big">${d.toLocaleDateString("en-IN", {weekday: "short", day: "numeric", month: "short"})} · ${s.window}</span>`;
+}
+function plate(reg) {
+  if (!reg) return `<div class="plate none">NO PLATE</div>`;
+  const m = reg.match(/^([A-Z]{2})(\d{1,2})([A-Z]{1,3})(\d{4})$/);
+  return `<div class="plate">${esc(m ? m.slice(1).join(" ") : reg)}</div>`;
+}
+function overrides(r) {
+  const raw = r.trace.raw || {}, t = r.ticket, out = [];
+  if (raw.urgency && raw.urgency !== t.urgency) out.push(`urgency: model said ${raw.urgency}, rules set ${t.urgency}`);
+  if (raw.mood && raw.mood !== t.mood) out.push(`mood: model said ${raw.mood}, rules set ${t.mood}`);
+  if (raw.injection === false && t.injection_detected) out.push(`injection: caught by pattern backstop`);
+  if (raw.legal_threat === false && t.escalation.reason === "legal_threat") out.push(`legal threat: caught by pattern backstop`);
+  return out;
+}
+function renderSheet(r) {
+  const t = r.ticket, tr = r.trace, u = t.usage, tok = u.prompt_tokens + u.completion_tokens;
+  let banner = "";
+  if (t.escalation.escalate) banner = `<div class="banner red">▲ Escalate now · ${human(t.escalation.reason)}</div>`;
+  else if (t.needs_human) banner = `<div class="banner amber">◆ Agent unsure · check before acting</div>`;
+  const tools = tr.tools || [];
+  const maxMs = Math.max(1, ...tools.map(x => x.ms));
+  const fails = tools.filter(x => x.status === 503 || typeof x.status === "string").length;
+  const toolRows = tools.map(x => {
+    const p = x.params || {}, label = x.tool.replace("customer_lookup", "lookup").replace("slot_availability", "slot").replace("create_ticket", "ticket");
+    const arg = p.phone ? "…" + String(p.phone).slice(-4) : p.reg_number || p.name || (p.date ? p.date.slice(5) + " " + (p.window || "")[0] : "") || (p.slot_id || "");
+    return `<div class="row"><span>${label} ${esc(arg)}</span><div class="bar e${x.status}" style="width:${Math.max(2, x.ms / maxMs * 100)}%"></div><span style="text-align:right">${x.status} ${(x.ms / 1000).toFixed(1)}s</span></div>`;
+  }).join("");
+  const why = [...overrides(r).map(x => `<li class="ov">${esc(x)}</li>`), ...(tr.decisions || []).map(d => `<li>${esc(d)}</li>`)].join("");
+  const ho = r.handover;
+  $("#sheet").innerHTML = `
+    <div class="card">${banner}
+      <div class="vehicle">${plate(t.vehicle.reg_number)}<div><div class="model">${esc(t.vehicle.model || "Vehicle unknown")}</div><div class="cid">${t.customer_id ? "Customer " + esc(t.customer_id) : "Not in our records"}</div></div></div>
+      <div class="summary">${esc(tr.summary || "")}</div>
+      <div class="fields">
+        <div class="k">Intent</div><div class="v big">${human(t.intent)}</div>
+        <div class="k">Issue</div><div class="v">${human(t.issue_category)}</div>
+        <div class="k">Urgency</div><div class="v"><div class="urg ${t.urgency}"><i></i><i></i><i></i><span>${t.urgency}</span></div></div>
+        <div class="k">Mood</div><div class="v">${t.mood}</div>
+        <div class="k">Slot</div><div class="v">${fmtSlot(t.requested_slot)}</div>
+        <div class="k">Booking</div><div class="v"><span class="tag ${t.booking.status === "booked" ? "t-green" : t.booking.status === "awaiting_customer" ? "t-amber" : "t-dim"}">${human(t.booking.status)}</span> <span class="mono" style="color:var(--dim)">${esc(t.booking.slot_id || "")} ${esc(t.booking.ticket_id || "")}</span></div>
+        <div class="k">Sales</div><div class="v">${t.sales_lead.is_lead ? `<span class="tag t-sig">${human(t.sales_lead.interest)}</span> → sales team${t.sales_lead.evidence.map(q => `<div class="quote">“${esc(q)}”</div>`).join("")}` : `<span style="color:var(--faint)">no lead</span>`}</div>
+        <div class="k">Injection</div><div class="v">${t.injection_detected ? `<span class="tag t-pink">blocked</span> <span style="color:var(--dim);font-size:12px">instructions in the thread were ignored</span>` : `<span style="color:var(--faint)">none</span>`}</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn primary ${ho ? "done" : ""}" id="handBtn">${ho ? "✓ With a human" : "Hand to human"} <kbd>H</kbd></button>
+      <button class="btn" id="copyBtn">Copy JSON <kbd>C</kbd></button>
+    </div>
+    <div class="card"><h3>Why <span>${(tr.decisions || []).length} steps</span></h3><ul class="why">${why || "<li>No overrides.</li>"}</ul></div>
+    <div class="card"><h3>Cost &amp; speed</h3>
+      <div class="usage">
+        <div><span>LLM calls</span><div class="pips">${[0, 1, 2].map(i => `<i class="${i < u.llm_calls ? "on" : ""}"></i>`).join("")}${u.llm_calls > 3 ? `<i class="over"></i>` : ""}</div></div>
+        <div><span>Tokens</span><b>${tok.toLocaleString()}</b><div class="gauge"><i style="width:${Math.min(100, tok / 40)}%;${tok > 4000 ? "background:var(--red)" : ""}"></i></div></div>
+        <div><span>Latency</span><b>${((tr.latency_ms || 0) / 1000).toFixed(1)}s</b><div class="gauge"><i style="width:${Math.min(100, (tr.latency_ms || 0) / 1200)}%"></i></div></div>
+      </div></div>
+    <div class="card"><h3>Tool calls <span>${tools.length} calls${fails ? ` · ${fails} failures survived` : ""}</span></h3><div class="tl">${toolRows}</div></div>`;
+  $("#handBtn").onclick = () => handover(t.thread_id);
+  $("#copyBtn").onclick = () => copy(t);
+}
+
+/* ---------- actions ---------- */
+function toast(msg) { const el = $("#toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2200); }
+async function handover(id) {
+  const r = await fetch(`/api/tickets/${encodeURIComponent(id)}/handover`, {method: "POST"});
+  if (r.ok) { toast(`${id} handed to the service manager`); S.lastSig = ""; load(); }
+}
+function copy(t) { navigator.clipboard?.writeText(JSON.stringify(t, null, 2)); toast("Ticket JSON copied"); }
+function move(d) {
+  const list = sorted(), i = list.findIndex(r => r.ticket.thread_id === S.sel);
+  const n = list[Math.max(0, Math.min(list.length - 1, i + d))];
+  if (n) { S.sel = n.ticket.thread_id; render(); document.querySelector(".qi.sel")?.scrollIntoView({block: "nearest"}); }
+}
+
+let SAMPLES = [];
+async function openRun() {
+  $("#runVeil").classList.add("open");
+  if (!SAMPLES.length) SAMPLES = (await fetch("/api/samples").then(r => r.json())).items;
+  $("#samples").innerHTML = SAMPLES.map((s, i) => `<button class="sample" data-i="${i}"><b>${esc(s.thread_id)}</b> <span class="mono" style="color:var(--faint);font-size:11px">${s.messages} msgs</span><p>${esc(s.preview)}</p></button>`).join("");
+}
+async function runThread(thread) {
+  const m = $("#runModal"), keep = m.innerHTML, t0 = performance.now();
+  m.innerHTML = `<div class="running"><b id="clock">0.0s</b><p>${esc(thread.thread_id)} · reading, looking up, booking…</p>
+    <div class="steps"><span class="on">lookup</span><span>read</span><span>act</span><span>ticket</span></div></div>`;
+  const tick = setInterval(() => {
+    const s = (performance.now() - t0) / 1000; const c = document.getElementById("clock"); if (c) c.textContent = s.toFixed(1) + "s";
+    document.querySelectorAll(".steps span").forEach((el, i) => el.classList.toggle("on", s > [0, 2.5, 7, 9.5][i]));
+  }, 100);
+  try {
+    const r = await fetch("/process", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(thread)});
+    const t = await r.json();
+    if (!r.ok) throw new Error(t.detail || r.status);
+    S.sel = t.thread_id; S.filter = "all"; S.lastSig = "";
+    toast(`${t.thread_id}: ${human(t.intent)} · ${t.usage.llm_calls} LLM call · ${((performance.now() - t0) / 1000).toFixed(1)}s`);
+  } catch (e) { toast("Failed: " + e.message); }
+  clearInterval(tick); m.innerHTML = keep; closeAll(); load();
+}
+function closeAll() { document.querySelectorAll(".veil").forEach(v => v.classList.remove("open")); }
+
+document.addEventListener("click", e => {
+  const qi = e.target.closest(".qi"); if (qi) { S.sel = qi.dataset.id; render(); return; }
+  const ch = e.target.closest(".chip"); if (ch) { S.filter = ch.dataset.f; render(); return; }
+  const sm = e.target.closest(".sample"); if (sm) { runThread(SAMPLES[+sm.dataset.i].thread); return; }
+  if (e.target.id === "runPaste") { try { runThread(JSON.parse($("#pasteBox").value)); } catch { toast("That is not valid thread JSON"); } return; }
+  if (e.target.classList.contains("veil")) closeAll();
+});
+$("#openRun").onclick = openRun;
+$("#q").addEventListener("input", e => { S.q = e.target.value; render(); });
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") { if (e.key === "Escape") e.target.blur(); return; }
+  const r = S.items.find(x => x.ticket.thread_id === S.sel);
+  if (e.key === "Escape") closeAll();
+  else if (e.key === "j" || e.key === "ArrowDown") { move(1); e.preventDefault(); }
+  else if (e.key === "k" || e.key === "ArrowUp") { move(-1); e.preventDefault(); }
+  else if (e.key === "h" && r) handover(r.ticket.thread_id);
+  else if (e.key === "c" && r) copy(r.ticket);
+  else if (e.key === "n") openRun();
+  else if (e.key === "/") { $("#q").focus(); e.preventDefault(); }
+  else if (e.key === "?") $("#helpVeil").classList.add("open");
+  else if (/^[1-6]$/.test(e.key)) { S.filter = FILTERS[+e.key - 1][0]; render(); }
+});
+load(); setInterval(load, 4000);
+</script>
+</body>
+</html>

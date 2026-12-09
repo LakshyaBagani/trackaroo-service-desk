@@ -1,0 +1,98 @@
+"""HTTP surface: POST /process (the graded contract) plus a small API for the cockpit."""
+import json
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import httpx
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import config
+from .pipeline import Pipeline
+from .store import Store
+
+log = logging.getLogger("trackaroo")
+settings = config.load()
+store = Store(settings.store_path)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with httpx.AsyncClient(limits=httpx.Limits(max_connections=64, max_keepalive_connections=32)) as http:
+        app.state.pipeline = Pipeline(settings, http, store)
+        yield
+
+
+app = FastAPI(title="Trackaroo Service Desk Agent", lifespan=lifespan)
+
+
+@app.post("/process")
+async def process(request: Request):
+    try:
+        thread = await request.json()
+    except ValueError:
+        raise HTTPException(400, "body must be a JSON thread")
+    if not isinstance(thread, dict) or not isinstance(thread.get("messages"), list) or not thread.get("messages"):
+        raise HTTPException(422, "thread needs thread_id, now and a non-empty messages list")
+    return JSONResponse(await request.app.state.pipeline.process(thread))
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "provider": settings.provider, "model": settings.model}
+
+
+@app.get("/api/tickets")
+async def tickets(limit: int = 200):
+    return {"items": store.recent(limit)}
+
+
+@app.get("/api/tickets/{thread_id}")
+async def ticket(thread_id: str):
+    rec = store.get(thread_id)
+    if not rec:
+        raise HTTPException(404, "unknown thread")
+    return rec
+
+
+@app.post("/api/tickets/{thread_id}/handover")
+async def handover(thread_id: str):
+    rec = store.handover(thread_id)
+    if not rec:
+        raise HTTPException(404, "unknown thread")
+    return {"ok": True, "handover": rec["handover"]}
+
+
+@app.get("/api/stats")
+async def stats(request: Request):
+    return {**store.stats(), "llm": request.app.state.pipeline.llm.stats,
+            "provider": settings.provider, "model": settings.model}
+
+
+_samples = Path(__file__).resolve().parent.parent / "samples"
+
+
+@app.get("/api/samples")
+async def samples():
+    out = []
+    for f in sorted(_samples.glob("*.json")):
+        t = json.loads(f.read_text(encoding="utf-8"))
+        first = next((m["text"] for m in t["messages"] if m["sender"] == "customer"), "")
+        out.append({"thread_id": t["thread_id"], "messages": len(t["messages"]), "preview": first[:140], "thread": t})
+    return {"items": out}
+
+
+@app.get("/app", include_in_schema=False)
+async def app_redirect():
+    # Without this, bare /app falls through to the landing mount at / and 404s.
+    return RedirectResponse("/app/", status_code=307)
+
+
+# Cockpit (/app) and landing page (/) are static builds, mounted when present.
+_web = Path(__file__).resolve().parent.parent / "web"
+if (_web / "app").is_dir():
+    app.mount("/app", StaticFiles(directory=_web / "app", html=True), name="cockpit")
+if (_web / "landing").is_dir():
+    app.mount("/", StaticFiles(directory=_web / "landing", html=True), name="landing")

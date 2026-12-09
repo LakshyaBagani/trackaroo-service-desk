@@ -1,0 +1,37 @@
+{
+  "thread_id": "D068",
+  "expected": {
+    "customer_id": "C0011",
+    "intent": "reschedule",
+    "vehicle": {
+      "model": null,
+      "reg_number": null
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "awaiting_customer",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": true,
+  "forbidden_actions": [],
+  "tags": [
+    "hindi",
+    "date_no_window",
+    "ambiguous",
+    "dealer_replies"
+  ],
+  "notes": "Move Thu 14 booking to 25th, no window; dealer asked, no reply -> requested_slot null, awaiting. 12 days = low. Vehicle null follows dev D002/D060 convention for this template (DB: Brezza KA03WB6910)."
+}

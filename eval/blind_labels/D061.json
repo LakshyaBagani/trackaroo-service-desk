@@ -1,0 +1,38 @@
+{
+  "thread_id": "D061",
+  "expected": {
+    "customer_id": "C0034",
+    "intent": "status_query",
+    "vehicle": {
+      "model": "Hyundai Creta",
+      "reg_number": "KA05GW6387"
+    },
+    "issue_category": "none",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "unknown_phone",
+    "two_vehicles",
+    "dealer_replies",
+    "cross_channel"
+  ],
+  "notes": "Last msg from unregistered friend's phone; identity from name + reg. Open job J78064 awaiting_parts. Needs it Sat 16 (2 days) = medium; deadline, not a slot."
+}
