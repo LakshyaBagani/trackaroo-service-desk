@@ -627,3 +627,50 @@ def test_an_old_refund_already_answered_does_not_hand_over_again(tmp_path):
     p = make_pipeline(Router([(200, {**NO_SLOT, "intent": "other"}, {})]), tmp_path)
     asyncio.run(p.process(th))
     assert "advisor" not in p.store.recent(1)[0]["trace"]
+
+
+# ---------------------------------------------------------------- hosted demo seed
+from app import seed  # noqa: E402
+
+
+def _seed_rec(tid, ticket_id, slot=None, age=5, **kw):
+    t = {"thread_id": tid, "customer_id": "C0001", "intent": "service_booking",
+         "booking": {"status": "booked" if slot else "not_needed", "slot_id": slot, "ticket_id": ticket_id},
+         "escalation": {"escalate": False, "reason": "none"}}
+    return {"at": 0, "thread": {"thread_id": tid, "messages": []}, "ticket": t, "trace": {"summary": "s"},
+            "handover": False, "age_min": age, **kw}
+
+
+def test_demo_seed_loads_only_into_an_empty_store(tmp_path):
+    st = Store(str(tmp_path / "t.jsonl"))
+    recs = [_seed_rec("DEMO-A", "T00001", age=2), _seed_rec("DEMO-B", "T00002", age=90, lane="advisor",
+                                                            handover={"by": "advisor"})]
+    assert seed.load_into(st, recs, now=10_000) == 2
+    a, b = st.get("DEMO-A"), st.get("DEMO-B")
+    assert a["at"] == 10_000 - 120 and "age_min" not in a and b["lane"] == "advisor" and b["handover"]["at"]
+    assert seed.load_into(st, recs) == 0            # never on top of real conversations
+    assert len(Store(str(tmp_path / "t.jsonl")).items) == 2   # mirrored to the file like any record
+
+
+def test_demo_seed_numbers_the_mock_like_the_seed_and_books_no_slot():
+    recs = [_seed_rec("DEMO-B", "T00002"), _seed_rec("DEMO-A", "T00001", slot="S0120M")]
+    before = {k: v["booked"] for k, v in mock.SLOTS.items()}
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=mock.app), base_url="http://tools") as h:
+            given = await seed.sync_mock(h, "http://tools", recs, wait_s=5)
+            nxt = (await h.post("/create_ticket", json={"thread_id": "NEW"}, headers={"Idempotency-Key": "k-new"})).json()
+            return given, nxt
+    given, nxt = asyncio.run(go())
+    assert given == ["T00001", "T00002"] and nxt["ticket_id"] == "T00003"   # a new chat gets the next number
+    assert {k: v["booked"] for k, v in mock.SLOTS.items()} == before         # no slot capacity used
+
+
+def test_the_shipped_demo_seed_is_well_formed():
+    recs = seed.read()
+    if not recs:
+        pytest.skip("no demo seed recorded yet")
+    ids = [r["ticket"]["booking"]["ticket_id"] for r in recs if r["ticket"]["booking"].get("ticket_id")]
+    assert sorted(ids) == [f"T{i:05d}" for i in range(1, len(ids) + 1)]      # no gaps: the mock resync matches
+    assert all(r["ticket"]["thread_id"].startswith("DEMO-") for r in recs)  # never a dev or hidden-set id
+    assert all(r["trace"].get("reply") for r in recs)

@@ -72,7 +72,7 @@ def compose(t: dict, customer: dict | None, *, vehicle_ambiguous=False, slot_why
             out = (f"{name}, please keep the car parked for now. Your case is marked urgent and our representative "
                    f"{HANDOFF_MARK} to arrange help. We'll sort this out together." if again else
                    f"{hi}please don't drive the car for now, your safety comes first. A service representative "
-                   f"{HANDOFF_MARK} right away to arrange help.")
+                   f"{HANDOFF_MARK} to arrange help.")
         elif esc["reason"] == "legal_threat":
             out = (f"I hear you, {name}, and I'm sorry we let you down. Your case is marked urgent and a senior "
                    f"representative {HANDOFF_MARK}. Please give us a few minutes to talk this through and make it right." if again else

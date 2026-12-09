@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config
+from . import config, seed
 from .pipeline import Pipeline
 from .store import Store
 
@@ -37,9 +37,15 @@ async def lifespan(app: FastAPI):
         app.state.pipeline = Pipeline(settings, http, store)
         warm = os.getenv("KEEP_WARM_URL", "").strip()
         task = asyncio.create_task(keep_warm(http, warm)) if warm else None
+        sync = None
+        if os.getenv("DEMO_SEED", "").strip() == "1":  # hosted demo only: never in compose or graded runs
+            records = seed.read()
+            if seed.load_into(store, records):
+                sync = asyncio.create_task(seed.sync_mock(http, settings.mock_tools_url, records))
         yield
-        if task:
-            task.cancel()
+        for t in (task, sync):
+            if t:
+                t.cancel()
 
 
 app = FastAPI(title="Trackaroo Service Desk Agent", lifespan=lifespan)
