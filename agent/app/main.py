@@ -1,6 +1,8 @@
 """HTTP surface: POST /process (the graded contract) plus a small API for the cockpit."""
+import asyncio
 import json
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -18,11 +20,26 @@ settings = config.load()
 store = Store(settings.store_path)
 
 
+async def keep_warm(http: httpx.AsyncClient, url: str, every_s: float = 540):
+    """Free hosts put idle services to sleep (Render: after 15 min), and waking one takes ~50 s.
+    With KEEP_WARM_URL set to this service's public /health, a ping every 9 min keeps it awake."""
+    while True:
+        await asyncio.sleep(every_s)
+        try:
+            await http.get(url, timeout=20)
+        except Exception as e:  # a missed ping only means the next request may be slow
+            log.warning("keep-warm ping failed: %s", e)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with httpx.AsyncClient(limits=httpx.Limits(max_connections=64, max_keepalive_connections=32)) as http:
         app.state.pipeline = Pipeline(settings, http, store)
+        warm = os.getenv("KEEP_WARM_URL", "").strip()
+        task = asyncio.create_task(keep_warm(http, warm)) if warm else None
         yield
+        if task:
+            task.cancel()
 
 
 app = FastAPI(title="Trackaroo Service Desk Agent", lifespan=lifespan)

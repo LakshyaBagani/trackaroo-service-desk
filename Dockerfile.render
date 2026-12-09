@@ -1,0 +1,16 @@
+# One container for a free host: the agent plus the mock tool server on localhost.
+# A second free service would fall asleep on its own and make the first threads after
+# a quiet spell wait ~50 s for it to wake. docker compose still runs them separately.
+FROM python:3.12-slim
+WORKDIR /srv
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MOCK_TOOLS_URL=http://127.0.0.1:8081
+COPY agent/requirements.txt /tmp/agent-requirements.txt
+COPY mock-tools/requirements.txt /tmp/mock-requirements.txt
+RUN pip install --no-cache-dir -r /tmp/agent-requirements.txt -r /tmp/mock-requirements.txt
+COPY agent/app ./app
+COPY agent/web ./web
+COPY agent/samples ./samples
+COPY mock-tools/app.py /mock/app.py
+COPY mock-tools/data /mock/data
+EXPOSE 8000
+CMD ["sh", "-c", "(cd /mock && PORT=8081 python app.py > /tmp/mock.log 2>&1 &) && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
