@@ -309,6 +309,8 @@ class Pipeline:
         summary = _ws(str(raw.get("summary") or f"{intent} - {vehicle['model'] or 'vehicle unknown'}"))[:300]
         trace["evidence"] = {**ev, "injection_rx": inj_rx, "legal_rx": legal_rx}
         trace["summary"] = summary
+        if customer:  # for the cockpit: show a person, not just a customer id
+            trace["customer"] = {"id": customer.get("customer_id"), "name": customer.get("name")}
         trace["raw"] = {k: raw.get(k) for k in ("intent", "urgency", "mood", "requested_slot", "slot_unclear",
                                                 "legal_threat", "safety_risk", "sales_interest", "injection")}
         ticket = {
