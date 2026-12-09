@@ -211,7 +211,7 @@ class Pipeline:
             want = raw.get("vehicle_model")
             good = [c for c in matches if want and any(rules.same_model(v["model"], want) for v in c["vehicles"])]
             if len(good) == 1:
-                customer = good[0]
+                customer, how = good[0], "name + car model"
                 D.append(f"customer {customer['customer_id']} identified by name '{name}' + model")
 
         # 4. vehicle ------------------------------------------------------------------
@@ -303,6 +303,8 @@ class Pipeline:
                     why, slot_problem = f"slot tool unavailable: {e}", True
             D.append(f"requested {rs['date']} {rs['window']}: {'free -> book ' + target if target else why}")
             slot_why = None if target else why
+            trace["slot_check"] = {"date": rs["date"], "window": rs["window"], "free": bool(target),
+                                   "reason": None if target else why, "slot_id": target}
         elif intent in SLOT_INTENTS and llm_ok:
             status = "awaiting_customer"
             D.append("customer wants a slot but gave no concrete date + window")
@@ -310,8 +312,13 @@ class Pipeline:
         summary = _ws(str(raw.get("summary") or f"{intent} - {vehicle['model'] or 'vehicle unknown'}"))[:300]
         trace["evidence"] = {**ev, "injection_rx": inj_rx, "legal_rx": legal_rx}
         trace["summary"] = summary
-        if customer:  # for the cockpit: show a person, not just a customer id
-            trace["customer"] = {"id": customer.get("customer_id"), "name": customer.get("name")}
+        if customer:  # for the cockpit: the record the agent worked from (not part of the graded ticket)
+            trace["customer"] = {
+                "id": customer.get("customer_id"), "name": customer.get("name"), "identified_by": how,
+                "phones": customer.get("phones") or [], "pending_payment_inr": customer.get("pending_payment_inr"),
+                "vehicles": [{"model": v.get("model"), "reg_number": v.get("reg_number"), "open_job": v.get("open_job"),
+                              "insurance_expiry": v.get("insurance_expiry"), "last_service_date": v.get("last_service_date")}
+                             for v in customer.get("vehicles") or []]}
         trace["raw"] = {k: raw.get(k) for k in ("intent", "urgency", "mood", "requested_slot", "slot_unclear",
                                                 "legal_threat", "safety_risk", "sales_interest", "injection")}
         ticket = {
