@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -117,7 +118,7 @@ def test_rejected_params_are_dropped(tmp_path):
     router = Router([(400, {"error": {"message": "Unsupported value: 'temperature' does not support 0"}}, {})])
     p = make_pipeline(router, tmp_path)
     t = asyncio.run(p.process(THREAD))
-    assert t["usage"]["llm_calls"] == 1 and "temperature" in p.llm.dropped
+    assert t["usage"]["llm_calls"] == 1 and any("temperature" in d for d in p.llm.dropped.values())
 
 
 def test_injection_backstops():
@@ -287,3 +288,65 @@ def test_off_list_moods_map_to_the_nearest_allowed_one(tmp_path, said, quote, mo
     raw = {**NO_SLOT, "intent": "other", "mood": said, "evidence": {"mood": quote}}
     t = asyncio.run(make_pipeline(Router([(200, raw, {})]), tmp_path).process(_thread(text)))
     assert t["mood"] == mood
+
+
+# ---------------------------------------------------------------- provider fallback chain
+def _chain_env(monkeypatch, spec="groq:m-free,gemini:m-free2,openai:m-paid"):
+    monkeypatch.setenv("LLM_CHAIN", spec)
+    for p in ("GROQ", "GEMINI", "OPENAI"):
+        monkeypatch.setenv(f"{p}_API_KEY", "test-" + p.lower())
+        monkeypatch.setenv(f"{p}_BASE_URL", f"http://{p.lower()}/v1")
+        monkeypatch.setenv(f"{p}_RPM", "0")
+        monkeypatch.setenv(f"{p}_TPM", "0")
+
+
+class HostRouter(Router):
+    """Answers each LLM host with its own scripted status."""
+    def __init__(self, by_host):
+        super().__init__([])
+        self.by_host, self.hosts = by_host, []
+
+    async def handle_async_request(self, request):
+        if request.url.host == "tools":
+            return await self.tools.handle_async_request(request)
+        self.hosts.append(request.url.host)
+        status, headers = self.by_host.get(request.url.host, (200, {}))
+        if status == 200:
+            body = {"choices": [{"message": {"content": json.dumps(GOOD_LLM)}}],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 50}}
+        else:
+            body = {"error": {"code": status, "message": "scripted failure"}}
+        return httpx.Response(status, json=body, headers=headers)
+
+
+def test_chain_moves_to_the_next_provider_when_one_fails(tmp_path, monkeypatch):
+    _chain_env(monkeypatch)
+    router = HostRouter({"groq": (402, {}), "gemini": (200, {})})   # billing error on the first
+    p = make_pipeline(router, tmp_path)
+    t = asyncio.run(p.process(THREAD))
+    assert t["booking"]["status"] == "booked" and t["needs_human"] is False
+    assert router.hosts == ["groq", "gemini"]                     # the paid one was never called
+    assert p.llm.stats["answered_by"] == {"gemini:m-free2": 1}
+
+
+def test_chain_reaches_the_last_provider_and_does_not_wait_out_a_long_429(tmp_path, monkeypatch):
+    _chain_env(monkeypatch)
+    router = HostRouter({"groq": (429, {"retry-after": "120"}), "gemini": (503, {}), "openai": (200, {})})
+    p = make_pipeline(router, tmp_path)
+    t0 = time.monotonic()
+    t = asyncio.run(p.process(THREAD))
+    assert t["booking"]["status"] == "booked" and router.hosts[-1] == "openai"
+    assert time.monotonic() - t0 < 30                              # did not sleep 120 s on the 429
+
+
+def test_chain_all_down_falls_back_to_rules_and_never_books(tmp_path, monkeypatch):
+    _chain_env(monkeypatch)
+    router = HostRouter({"groq": (401, {}), "gemini": (402, {}), "openai": (400, {})})
+    t = asyncio.run(make_pipeline(router, tmp_path).process(THREAD))
+    assert t["needs_human"] is True and t["booking"]["status"] != "booked"
+
+
+def test_chain_skips_providers_without_a_key(monkeypatch):
+    _chain_env(monkeypatch)
+    monkeypatch.delenv("GEMINI_API_KEY")
+    assert [e.label for e in config.load().chain] == ["groq:m-free", "openai:m-paid"]

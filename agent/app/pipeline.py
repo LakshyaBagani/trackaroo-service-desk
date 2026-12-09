@@ -133,7 +133,11 @@ class Pipeline:
             state["partial"] = None
             ticket = await self._emergency(thread, time.monotonic() + 12, trace, usage, state)
         trace["latency_ms"] = int((time.monotonic() - t0) * 1000)
-        trace["llm"] = {"model": self.s.model, "provider": self.s.provider, "attempts": usage.attempts,
+        first = self.s.chain[0] if self.s.chain else None
+        answered = usage.answered_by or (first.label if first else f"{self.s.provider}:{self.s.model}")
+        prov, _, mod = answered.partition(":")
+        trace["llm"] = {"model": mod, "provider": prov, "answered_by": usage.answered_by,
+                        "chain": [ep.label for ep in self.s.chain], "attempts": usage.attempts,
                         "rate_limited": usage.rate_limited}
         self.store.add(thread, ticket, trace)
         return ticket

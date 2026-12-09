@@ -41,7 +41,9 @@ async def process(request: Request):
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "provider": settings.provider, "model": settings.model}
+    first = settings.chain[0]
+    return {"status": "ok", "provider": first.provider, "model": first.model,
+            "chain": [ep.label for ep in settings.chain]}
 
 
 @app.get("/api/tickets")
@@ -68,7 +70,8 @@ async def handover(thread_id: str):
 @app.get("/api/stats")
 async def stats(request: Request):
     return {**store.stats(), "llm": request.app.state.pipeline.llm.stats,
-            "provider": settings.provider, "model": settings.model}
+            "provider": settings.chain[0].provider, "model": settings.chain[0].model,
+            "chain": [ep.label for ep in settings.chain]}
 
 
 _samples = Path(__file__).resolve().parent.parent / "samples"

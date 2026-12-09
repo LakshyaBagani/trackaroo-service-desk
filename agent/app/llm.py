@@ -2,9 +2,11 @@
 
 - A sliding-window limiter keeps us under the provider's requests/min and tokens/min,
   so we usually wait a little instead of getting a 429.
-- On 429 we honour Retry-After, back off, and switch to LLM_FALLBACK_MODEL if the
-  primary model stays limited. If the wait would blow the thread's time budget we
-  give up and the pipeline falls back to rules.
+- On 429 we honour Retry-After and back off. If the wait would not fit, or the endpoint
+  fails for any other reason (auth, billing, 5xx, timeout, bad JSON), we move to the next
+  endpoint in LLM_CHAIN (e.g. a second free model, then a paid one). Each endpoint gets a
+  share of the remaining time so the later ones can still answer. If every endpoint fails,
+  the pipeline falls back to rules.
 - Parameters a provider rejects (temperature on reasoning models, reasoning_effort on
   others, response_format on some free models) are dropped once and remembered.
 """
@@ -36,6 +38,7 @@ class Usage:
         self.completion_tokens = 0
         self.rate_limited = 0
         self.attempts = []  # for the cockpit trace
+        self.answered_by = None  # "provider:model" of the endpoint that gave the answer
 
     def add(self, u: dict):
         self.calls += 1
@@ -127,43 +130,57 @@ class LLMClient:
     def __init__(self, s: Settings, http: httpx.AsyncClient):
         self.s = s
         self.http = http
-        self.limiter = SlidingLimiter(s.rpm, s.tpm)
+        self.endpoints = list(s.chain)
+        # per endpoint: its own rate window and its own memory of rejected parameters
+        self.limiters = {ep.label: SlidingLimiter(ep.rpm, ep.tpm) for ep in self.endpoints}
+        self.dropped = {ep.label: set() for ep in self.endpoints}
         self.sem = asyncio.Semaphore(max(1, s.max_concurrency))
-        self.dropped = set()
-        self.stats = {"calls": 0, "rate_limited": 0, "errors": 0, "fallback_used": 0}
+        self.stats = {"calls": 0, "rate_limited": 0, "errors": 0, "fallback_used": 0,
+                      "chain": [ep.label for ep in self.endpoints], "answered_by": {}}
 
-    def _body(self, model, system, user):
+    def _body(self, ep, system, user):
         body = {
-            "model": model,
+            "model": ep.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "response_format": {"type": "json_object"},
             "temperature": 0,
         }
-        if self.s.reasoning_effort:
-            body["reasoning_effort"] = self.s.reasoning_effort
-        for p in self.dropped:
+        if ep.reasoning_effort:
+            body["reasoning_effort"] = ep.reasoning_effort
+        for p in self.dropped[ep.label]:
             body.pop(p, None)
         return body
 
     async def complete_json(self, system: str, user: str, usage: Usage, deadline: float) -> dict:
-        models = [self.s.model] + ([self.s.fallback_model] if self.s.fallback_model else [])
         last = None
-        for i, model in enumerate(models):
+        n = len(self.endpoints)
+        for i, ep in enumerate(self.endpoints):
+            now = time.monotonic()
+            left = deadline - now
+            if left < 4:
+                break
+            # The last endpoint may use all the time left. Earlier ones get just over half of it
+            # (at least 20 s), so a hung or rate-limited provider still leaves room for the next.
+            share = left if i == n - 1 else max(min(left, 20.0), left * 0.55)
             try:
-                out = await self._complete(model, system, user, usage, deadline)
-                if i:
-                    self.stats["fallback_used"] += 1
-                return out
-            except RateLimited as e:
+                out = await self._complete(ep, system, user, usage, min(deadline, now + share))
+            except LLMError as e:
                 last = e
+                usage.attempts.append({"model": ep.label, "status": f"failover: {str(e)[:120]}", "ms": 0})
                 continue
-        raise last or LLMError("no model")
+            usage.answered_by = ep.label
+            self.stats["answered_by"][ep.label] = self.stats["answered_by"].get(ep.label, 0) + 1
+            if i:
+                self.stats["fallback_used"] += 1
+            return out
+        raise last or LLMError("no LLM endpoint could answer in time")
 
-    async def _complete(self, model, system, user, usage: Usage, deadline: float) -> dict:
-        url = self.s.base_url + "/chat/completions"
+    async def _complete(self, ep, system, user, usage: Usage, deadline: float) -> dict:
+        model = ep.label
+        url = ep.base_url + "/chat/completions"
         headers = {"Content-Type": "application/json"}
-        if self.s.api_key:
-            headers["Authorization"] = "Bearer " + self.s.api_key
+        if ep.api_key:
+            headers["Authorization"] = "Bearer " + ep.api_key
         est_tokens = (len(system) + len(user)) // 3 + 800
         transient = rl = 0
         json_retry = False
@@ -171,8 +188,8 @@ class LLMClient:
             remaining = deadline - time.monotonic()
             if remaining < 4:
                 raise LLMError("thread time budget exhausted before LLM answered")
-            body = self._body(model, system, user)
-            await self.limiter.acquire(est_tokens, deadline)
+            body = self._body(ep, system, user)
+            await self.limiters[ep.label].acquire(est_tokens, deadline)
             t0 = time.monotonic()
             try:
                 async with self.sem:
@@ -219,9 +236,9 @@ class LLMClient:
             if r.status_code == 400:
                 msg = r.text
                 newly = [p for p in ("temperature", "reasoning_effort", "response_format")
-                         if p in body and p in msg and p not in self.dropped]
+                         if p in body and p in msg and p not in self.dropped[ep.label]]
                 if newly:
-                    self.dropped.update(newly)
+                    self.dropped[ep.label].update(newly)
                     continue
                 self.stats["errors"] += 1
                 raise LLMError(f"HTTP 400: {msg[:300]}")
