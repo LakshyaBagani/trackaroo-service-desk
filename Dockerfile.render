@@ -12,5 +12,7 @@ COPY agent/web ./web
 COPY agent/samples ./samples
 COPY mock-tools/app.py /mock/app.py
 COPY mock-tools/data /mock/data
-EXPOSE 8000
-CMD ["sh", "-c", "(cd /mock && PORT=8081 python app.py > /tmp/mock.log 2>&1 &) && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+EXPOSE 10000
+# The mock listens on 127.0.0.1 only. On 0.0.0.0 Render's port scan can pick it as the public port
+# (it did once, after a restart, and served the mock at the public URL).
+CMD ["sh", "-c", "(cd /mock && exec uvicorn app:app --host 127.0.0.1 --port 8081 > /tmp/mock.log 2>&1 &) && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
