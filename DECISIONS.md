@@ -7,6 +7,7 @@ One thread in, one ticket out: normally **one LLM call** and 4–6 tool calls.
 3. Deterministic rules decide everything with a definite answer: vehicle and registration come from the record, urgency from the day count, escalation priority is legal > safety > angry, lead evidence must be a verified customer quote, pattern backstops catch injections and legal threats the model misses.
 4. Check only the slot the customer asked for and book it only if free. Never a different slot. On a thread with injected text, the slot must be quoted from a message the customer typed.
 5. Exactly one ticket per thread (deterministic `Idempotency-Key`; a commit-then-503 replays the saved ticket).
+6. The reply is written from what was actually done, never by the model. The AI never agrees to something it can't do: there is no cancel tool and it has no say over money. So a cancellation, or a refund or money-back request in the latest message, gets "I can't … from this chat, I've passed your request to a service advisor". The conversation also goes to *Needs you* in the cockpit. The scored ticket fields stay unchanged: `needs_human` would cost 70% of each field on a correctly read cancel.
 
 ## Models
 Free tier only. `LLM_CHAIN` (default, also in `.env.example` and compose):

@@ -567,3 +567,63 @@ def test_a_sales_question_does_not_hide_the_service_request(tmp_path):
     llm = {**GOOD_LLM, "intent": "other", "sales_interest": "new_car", "sales_evidence": []}
     t = asyncio.run(make_pipeline(Router([(200, llm, {})]), tmp_path).process(THREAD))
     assert t["intent"] == "service_booking" and t["booking"]["status"] == "booked"
+
+
+# ---------------------------------------------------------------- things the AI must not say yes to
+@pytest.mark.parametrize("text,hit", [
+    ("I want to cancel my order I dont want it now i want refund of my money", True),
+    ("mera paisa wapas karo", True), ("pls return my advance", True), ("मुझे रिफंड चाहिए", True),
+    ("labour charged twice, refund nahi aaya abhi tak", True),
+    ("please cancel my service on the 19th", False), ("payment link bhejo", False),
+])
+def test_refund_requests_are_spotted(text, hit):
+    assert bool(rules.refund_hits([text])) is hit
+
+
+def test_a_cancel_is_handed_to_an_advisor_not_agreed_to():
+    out = replymod.compose(_t(intent="cancel"), CUST, advisor=["cancel"])
+    assert "can't cancel" in out and "service advisor" in out
+    assert "asked the team to cancel" not in out and "cancelled" not in out.lower()
+
+
+def test_cancel_and_refund_together_promise_neither():
+    out = replymod.compose(_t(intent="cancel"), CUST, advisor=["cancel", "refund"])
+    assert "can't cancel a booking or approve a refund" in out
+    again = replymod.compose(_t(intent="cancel"), CUST, advisor=["cancel", "refund"], said=[out])
+    assert again != out and "already with a service advisor" in again
+
+
+def test_a_refund_on_a_payment_question_is_not_answered_with_the_amount_due():
+    out = replymod.compose(_t(intent="payment_query"), CUST, advisor=["refund"])
+    assert "₹1,300" not in out and "payment link" not in out and "approve a refund" in out
+
+
+def test_status_query_for_a_known_car_does_not_ask_for_its_plate():
+    cust = {**CUST, "vehicles": [{**CUST["vehicles"][0], "open_job": None}]}
+    out = replymod.compose(_t(intent="status_query"), cust)
+    assert "registration number" not in out and "Kia Seltos" in out
+    later = replymod.compose(_t(intent="status_query"), cust, said=["Hi Rahul, done. Your Kia Seltos is booked for Tue 19 Jan, evening."])
+    assert "booked in for Tue 19 Jan, evening" in later
+
+
+def test_pipeline_hands_a_cancel_and_refund_to_an_advisor(tmp_path):
+    llm = {**NO_SLOT, "intent": "cancel", "issue_category": "none", "mood": "frustrated"}
+    p = make_pipeline(Router([(200, llm, {})]), tmp_path)
+    t = asyncio.run(p.process(_thread("I want to cancel my order I dont want it now i want refund of my money")))
+    rec = p.store.recent(1)[0]
+    # the scored fields stay as the labels expect for a cancel: no escalation, no booking, no abstain
+    assert t["intent"] == "cancel" and t["needs_human"] is False and t["escalation"]["escalate"] is False
+    assert t["booking"]["status"] == "not_needed"
+    assert rec["trace"]["advisor"] == ["cancel", "refund"]
+    assert "can't cancel a booking or approve a refund" in rec["trace"]["reply"]
+
+
+def test_an_old_refund_already_answered_does_not_hand_over_again(tmp_path):
+    th = _thread("refund kab aayega?")
+    th["messages"].append({"id": "d1", "channel": "whatsapp", "sender": "dealer", "phone": "+919999900009",
+                           "ts": "2027-01-15T11:25:00+05:30", "type": "text", "text": "Refund processed today."})
+    th["messages"].append({"id": "m9", "channel": "whatsapp", "sender": "customer", "phone": "+919999900009",
+                           "ts": "2027-01-15T11:28:00+05:30", "type": "text", "text": "ok thanks"})
+    p = make_pipeline(Router([(200, {**NO_SLOT, "intent": "other"}, {})]), tmp_path)
+    asyncio.run(p.process(th))
+    assert "advisor" not in p.store.recent(1)[0]["trace"]

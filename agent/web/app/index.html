@@ -536,6 +536,11 @@ function latest(items) {  // a continued chat is stored as a new version (id~2, 
   return [...keep.values()];
 }
 const REASON = {angry: "Angry customer", legal_threat: "Legal threat", safety_risk: "Safety risk"};
+/* Requests the AI may not say yes to (cancel a booking, give money back): it hands them to an advisor. */
+const adv = r => (r.trace && r.trace.advisor) || [];
+const ADV = {cancel: "cancellation", refund: "refund"};
+const advText = r => adv(r).map(k => ADV[k] || k).join(" + ");
+const CANTDO = r => ["cancel", "refund"].filter(k => adv(r).includes(k)).map(k => ({cancel: "cancel a booking", refund: "approve a refund"})[k]).join(" or ");
 const slotText = s => s ? `${new Date(s.date + "T00:00:00").toLocaleDateString("en-IN", {weekday: "short", day: "numeric", month: "short"})}, ${s.window}` : "";
 
 /* A follow-up ("thanks", "anything else?") must not hide a booking made earlier in the same conversation. */
@@ -555,6 +560,7 @@ function outcome(r) {
   if (L === "waiting") return {k: "wait", tone: "blue", label: "Waiting on customer", ai: !r.handover};
   if (L !== "ai") {
     if (t.escalation.escalate) return {k: "esc", tone: "red", label: "Escalated · " + (REASON[t.escalation.reason] || "urgent"), ai: false};
+    if (adv(r).length) return {k: "you", tone: "amber", label: "Needs you · " + advText(r), ai: false};
     if (t.needs_human || L === "needs") return {k: "you", tone: "amber", label: "Needs you", ai: false};
   }
   if (cb) return {k: "booked", tone: "green", label: "Booked · " + slotText(cb.slot), ai: true};
@@ -681,6 +687,7 @@ function steps(r) {
     const d = ds.find(x => x.startsWith("needs_human:"));
     out.push(["warn", "person", "Flagged for a person", d ? cap(d.replace("needs_human:", "").trim()) : "Check before acting"]);
   }
+  if (adv(r).length) out.push(["warn", "person", "Handed to a person", `The AI can't ${CANTDO(r)}, so it told the customer a service advisor will call`]);
   if (tr.reply) out.push(["ok", "check", "Replied", `on ${custMsgs(r).slice(-1)[0]?.channel === "sms" ? "SMS" : "WhatsApp"}`]);
   else if (r.handover && ds.some(d => d.startsWith("a service advisor has this conversation"))) out.push(["ok", "person", "Stepped back", "A service advisor has this conversation, so the AI didn't book or reply"]);
   return out;
@@ -717,6 +724,7 @@ function overrides(r) {
 function keyOutcome(r) {
   const t = r.ticket;
   if (t.escalation.escalate) return ["red", "Escalated"];
+  if (adv(r).length) return ["amber", "Handed to a person"];
   if (t.booking.status === "booked") return ["green", "Booked " + t.booking.slot_id];
   if (t.needs_human) return ["amber", "Flagged for a person"];
   if (t.booking.status === "awaiting_customer") return ["blue", t.requested_slot ? "Asked for another time" : "Asked for a time"];
@@ -801,7 +809,7 @@ function renderConvo() {
       html += `<div class="m out staff"><div class="who">${ico("person")}<b>Service desk</b></div><div class="bub">${esc(m.text)}<span class="t">${fmtTime(d)}</span></div></div>`;
     }
   });
-  html += `<span id="latestTurn"></span>` + activity(r, true);
+  html += `<span id="latestTurn"></span>` + activity(r, false);
   if (r.trace.reply) html += aiBubble(r.trace.reply, new Date(r.thread.now));
   if (r.handover) html += `<div class="handed">${ico("person")}A service advisor took over this conversation</div>`;
   const local = W.base === base(t.thread_id) ? W.local : [];  // sent from the customer's side, not answered yet
@@ -818,6 +826,7 @@ function renderConvo() {
     <div class="msgs" id="msgs">${html}</div>
     <div class="deskbar">${r.handover ? `${ico("person")}<span class="grow">A service advisor took over this conversation.</span>`
       : t.escalation.escalate ? `<span class="aiav" style="background:var(--red)">${ico("arrow")}</span><span class="grow">Escalated to the service manager. Waiting for someone to acknowledge it.</span>`
+      : adv(r).length ? `<span class="aiav" style="background:var(--amber)">${ico("person")}</span><span class="grow">Pitwall AI handed this to your team: ${esc(first)} wants a ${esc(advText(r))}. Call them back.</span>`
       : `<span class="aiav">${ico("spark")}</span><span class="grow">Pitwall AI is handling this conversation for your team.</span>`}
       <button class="btn line" id="asCust">${ico("chat")}See ${esc(first)}'s side</button>${r.handover || (t.escalation.escalate && S.side) ? "" : `<button class="btn dark" id="takeBtn">${t.escalation.escalate ? "Acknowledge &amp; take over" : "Take over"}</button>`}</div>`;
   const box = $("#msgs"), anchor = $("#latestTurn");
@@ -860,6 +869,7 @@ function renderSide(r) {
       ${ack ? "" : `<button class="btn dark" id="ackBtn">Acknowledge &amp; take over</button>`}</div></div>`;
   }
   const notes = [
+    adv(r).length && !r.handover ? `<div class="next t-amber"><b>Call ${esc(first)} about the ${esc(advText(r))}</b>The AI can't ${esc(CANTDO(r))}, so it said a service advisor will call.</div>` : "",
     !t.escalation.escalate && t.needs_human && !r.handover ? `<div class="next t-amber"><b>Check before acting</b>${esc(d ? cap(d.replace("needs_human:", "").trim()) : "The AI wasn't sure.")}</div>` : "",
     t.sales_lead.is_lead ? `<div class="next t-violet"><b>Sales lead · ${esc(human(t.sales_lead.interest))}</b>${t.sales_lead.evidence.slice(0, 1).map(q => `<q>${esc(q)}</q>`).join("")}</div>` : "",
     t.injection_detected ? `<div class="next t-pink"><b>Hidden instructions ignored</b>Someone tried to give the AI orders inside this chat.</div>` : "",

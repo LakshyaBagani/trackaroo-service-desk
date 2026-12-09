@@ -180,6 +180,21 @@ def legal_hits(texts):
     return [m.group(0) for t in texts for rx in _LEGAL for m in [rx.search(t or "")] if m]
 
 
+# ---------------------------------------------------------------- money going back
+# A refund is a person's decision: the AI never agrees to one, it hands the request to an advisor.
+REFUND_PATTERNS = [
+    r"\brefund", r"\bmoney\s+back\b", r"\bcharge\s*back\b",
+    r"\breturn\s+(my|the|our)\s+(money|amount|payment|advance)\b",
+    r"\b(paise?|paisa|amount|payment|advance)\s+(wapas|vapas|wapis|vapis|lauta|return)",
+    r"रिफंड", r"पैसे?\s*(वापस|वापिस|लौटा)",
+]
+_REFUND = [re.compile(p, re.I) for p in REFUND_PATTERNS]
+
+
+def refund_hits(texts):
+    return [m.group(0) for t in texts for rx in _REFUND for m in [rx.search(t or "")] if m]
+
+
 # ---------------------------------------------------------------- courtesy vs. real praise
 # Closed class of politeness and acknowledgement words (English, Hinglish, Devanagari).
 # A quote made only of these, plus emoji and punctuation, is good manners, not a positive mood.

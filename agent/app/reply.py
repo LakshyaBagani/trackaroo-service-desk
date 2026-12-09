@@ -4,6 +4,7 @@ Written from what the agent actually did, not by the model: it only states facts
 has checked (the booking result, the job status and the amount due from the records), so it can
 never promise a slot that was not booked. No extra model call and no extra tokens.
 """
+import re
 from datetime import date
 
 JOB = {
@@ -26,6 +27,11 @@ SLOT_WHY = {
 }
 TIMES = "We have morning, afternoon and evening slots."
 HANDOFF_MARK = "is joining this chat now"  # also how a follow-up knows the handover was already announced
+ADVISOR_MARK = "passed your request to a service advisor"
+# What the AI can't do itself, so it says so and hands over instead of agreeing.
+CANT = {("cancel",): "cancel a booking", ("refund",): "approve a refund",
+        ("cancel", "refund"): "cancel a booking or approve a refund"}
+BOOKED_RX = re.compile(r"(?:booked for|moved to) ([^.]+)\.")
 
 
 def _slot(s) -> str:
@@ -45,9 +51,10 @@ def confirms(text: str, s) -> bool:
 
 
 def compose(t: dict, customer: dict | None, *, vehicle_ambiguous=False, slot_why=None, llm_ok=True, today="",
-            already_booked=False,
+            already_booked=False, advisor=(),
             said=()) -> str:
-    """said: what the desk already told this customer earlier in the thread, so nothing is repeated."""
+    """said: what the desk already told this customer earlier in the thread, so nothing is repeated.
+    advisor: what the customer asked for that only a person can do ("cancel", "refund")."""
     first = ((customer or {}).get("name") or "").split(" ")[0]
     hi = f"Hi {first}, " if first else "Hi, "
     model = t["vehicle"]["model"]
@@ -76,6 +83,11 @@ def compose(t: dict, customer: dict | None, *, vehicle_ambiguous=False, slot_why
                    f"{HANDOFF_MARK} to sort it out with you." if again else
                    f"{hi}I'm really sorry about this. A senior service representative {HANDOFF_MARK} "
                    f"to sort it out with you personally.")
+    elif advisor and (b["status"] != "booked" or "cancel" in advisor):
+        cant = CANT.get(tuple(k for k in ("cancel", "refund") if k in advisor), "do that")
+        out = (f"{hi}your request is already with a service advisor. They'll call you shortly."
+               if any(ADVISOR_MARK in x for x in said) else
+               f"{hi}I can't {cant} from this chat, so I've {ADVISOR_MARK}. They'll call you to sort it out.")
     elif already_booked and rs:
         out = f"{hi}you're all set for {_slot(rs)}. Anything else I can help with?"
     elif b["status"] == "booked" and rs:
@@ -96,6 +108,12 @@ def compose(t: dict, customer: dict | None, *, vehicle_ambiguous=False, slot_why
             job = jobs[0]["open_job"]
             text = JOB.get(job.get("status"), "is with our workshop").format(est=job.get("estimate_inr") or 0)
             out = f"{hi}your {jobs[0]['model']} {text}."
+        elif v:  # we know the car, it just has no open job: don't ask for a plate we already have
+            booked = next((m.group(1) for x in reversed(said) for m in [BOOKED_RX.search(x)] if m), None)
+            out = (f"{hi}{your_car} isn't in our workshop yet. It's booked in for {booked}, and we'll tell you "
+                   f"when it'll be ready once the team has looked at it." if booked else
+                   f"{hi}I don't see an open job for {your_car} in our workshop right now. "
+                   f"If you've dropped it off recently, our service team will check and get back to you.")
         else:
             out = f"{hi}I can't see {your_car} in our workshop right now. Could you share the registration number so I can check?"
     elif intent == "payment_query":
@@ -111,12 +129,14 @@ def compose(t: dict, customer: dict | None, *, vehicle_ambiguous=False, slot_why
             when = f" The current policy {'expired' if today > exp else 'expires'} on {d.day} {d.strftime('%b')}."
         out = f"{hi}we'll send you renewal quotes for {your_car} today.{when}"
     elif intent == "cancel":
-        out = f"{hi}noted. I've asked the team to cancel your booking."
+        out = f"{hi}I've {ADVISOR_MARK}. They'll call you to confirm the cancellation."
     elif intent == "complaint":
         out = f"{hi}sorry about this. I've raised it with the workshop and they'll get back to you today."
     else:
         out = f"{hi}thanks for your message. Our team will get back to you shortly."
 
+    if "refund" in advisor and b["status"] == "booked" and not esc["escalate"]:
+        out += f" About the refund: I can't approve that from this chat, so I've {ADVISOR_MARK}."
     if not customer and intent not in ("other",) and not esc["escalate"]:
         out += " Could you also share your car's registration number? I couldn't find this number in our records."
     elif vehicle_ambiguous:

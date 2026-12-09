@@ -392,8 +392,20 @@ class Pipeline:
         if ticket["needs_human"]:
             D.append("needs_human: " + ", ".join(k for k, v in flags.items() if v))
         ticket["usage"] = usage.as_dict()
+
+        # Things the AI must not say yes to: it has no tool to cancel a booking and no authority over money.
+        # It hands them to a service advisor instead. Kept out of needs_human: the fields above are still right.
+        last_desk = max((i for i, m in enumerate(msgs) if m["sender"] != "customer"), default=-1)
+        latest = [m["text"] for m in msgs[last_desk + 1:] if m["sender"] == "customer"] or cust_texts
+        refund_rx = rules.refund_hits(latest)
+        advisor = [k for k, on in (("cancel", intent == "cancel"), ("refund", bool(refund_rx))) if on]
+        if advisor and llm_ok and not escalate:
+            trace["advisor"] = advisor
+            D.append("handed to a service advisor: the AI can't "
+                     + " or ".join({"cancel": "cancel a booking", "refund": "approve a refund"}[k] for k in advisor)
+                     + (f" (asked: {refund_rx[0]!r})" if refund_rx else ""))
         trace["reply"] = reply.compose(ticket, customer, vehicle_ambiguous=vehicle_ambiguous, slot_why=slot_why,
-                                       already_booked=already,
+                                       already_booked=already, advisor=trace.get("advisor", ()),
                                        llm_ok=llm_ok, today=now.date().isoformat(),
                                        said=[m["text"] for m in msgs if m["sender"] == "dealer"])
         if state.get("held"):
