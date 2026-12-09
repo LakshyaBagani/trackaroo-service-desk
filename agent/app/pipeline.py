@@ -17,7 +17,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from . import rules
+from . import reply, rules
 from .config import Settings
 from .llm import LLMClient, LLMError, Usage
 from .prompt import SYSTEM, build_user
@@ -290,7 +290,7 @@ class Pipeline:
             # not a booking to wait on ("pick it up", "tow it", "check it" are part of the complaint).
             D.append(f"{reason} escalation about a fault with no concrete slot: {intent} -> complaint")
             intent = "complaint"
-        target, status, slot_problem = None, "not_needed", False
+        target, status, slot_problem, slot_why = None, "not_needed", False, None
         if rs:
             status = "awaiting_customer"
             ok, why = rules.slot_bookable(rs["date"], now, rs["window"])
@@ -302,6 +302,7 @@ class Pipeline:
                 except ToolUnavailable as e:
                     why, slot_problem = f"slot tool unavailable: {e}", True
             D.append(f"requested {rs['date']} {rs['window']}: {'free -> book ' + target if target else why}")
+            slot_why = None if target else why
         elif intent in SLOT_INTENTS and llm_ok:
             status = "awaiting_customer"
             D.append("customer wants a slot but gave no concrete date + window")
@@ -350,6 +351,8 @@ class Pipeline:
         if ticket["needs_human"]:
             D.append("needs_human: " + ", ".join(k for k, v in flags.items() if v))
         ticket["usage"] = usage.as_dict()
+        trace["reply"] = reply.compose(ticket, customer, vehicle_ambiguous=vehicle_ambiguous, slot_why=slot_why,
+                                       llm_ok=llm_ok, today=now.date().isoformat())
         return ticket
 
     # ------------------------------------------------------------------ helpers

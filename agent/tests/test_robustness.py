@@ -374,3 +374,53 @@ def test_a_model_refusing_on_billing_is_skipped_for_a_while(tmp_path, monkeypatc
     asyncio.run(p.process({**THREAD, "thread_id": "D044c"}))
     assert router.hosts == ["gemini", "groq", "groq"]      # gemini tried once, then skipped
     assert p.llm.stats["answered_by"] == {"groq:m-q": 2}
+
+
+# ---------------------------------------------------------------- reply to the customer
+from app import reply as replymod  # noqa: E402
+
+
+def _t(**kw):
+    t = {"intent": "service_booking", "vehicle": {"model": "Kia Seltos", "reg_number": "KA05RY5217"},
+         "requested_slot": None, "booking": {"status": "not_needed", "slot_id": None},
+         "escalation": {"escalate": False, "reason": "none"}, "sales_lead": {"is_lead": False, "interest": "none"}}
+    t.update(kw)
+    return t
+
+
+CUST = {"name": "Rahul Fernandes", "pending_payment_inr": 1300,
+        "vehicles": [{"model": "Kia Seltos", "reg_number": "KA05RY5217", "insurance_expiry": "2027-01-06",
+                      "open_job": {"status": "awaiting_approval", "estimate_inr": 12700}}]}
+
+
+@pytest.mark.parametrize("t,kw,expect", [
+    (_t(requested_slot={"date": "2027-01-20", "window": "morning"}, booking={"status": "booked", "slot_id": "S0120M"}), {}, "booked for Wed 20 Jan, morning"),
+    (_t(intent="reschedule", requested_slot={"date": "2027-01-20", "window": "morning"}, booking={"status": "booked", "slot_id": "S0120M"}), {}, "moved to Wed 20 Jan"),
+    (_t(requested_slot={"date": "2027-01-23", "window": "morning"}, booking={"status": "awaiting_customer", "slot_id": None}), {}, "fully booked"),
+    (_t(requested_slot={"date": "2027-01-17", "window": "morning"}, booking={"status": "awaiting_customer", "slot_id": None}), {"slot_why": "closed_sunday"}, "closed on Sundays"),
+    (_t(booking={"status": "awaiting_customer", "slot_id": None}), {}, "Which day and time"),
+    (_t(intent="status_query"), {}, "estimate of ₹12,700"),
+    (_t(intent="payment_query"), {}, "₹1,300"),
+    (_t(intent="insurance_renewal"), {"today": "2027-01-15"}, "expired on 6 Jan"),
+    (_t(intent="complaint", escalation={"escalate": True, "reason": "safety_risk"}), {}, "don't drive"),
+    (_t(sales_lead={"is_lead": True, "interest": "exchange"}), {}, "exchange value"),
+])
+def test_reply_states_only_what_was_done(t, kw, expect):
+    assert expect in replymod.compose(t, CUST, **kw)
+
+
+def test_reply_never_claims_a_booking_that_did_not_happen():
+    out = replymod.compose(_t(requested_slot={"date": "2027-01-23", "window": "morning"},
+                              booking={"status": "awaiting_customer", "slot_id": None}), CUST)
+    assert "booked for" not in out and "done" not in out.lower()
+
+
+def test_reply_asks_an_unknown_customer_for_the_plate():
+    assert "registration number" in replymod.compose(_t(intent="status_query", vehicle={"model": None, "reg_number": None}), None)
+
+
+def test_pipeline_records_a_reply(tmp_path):
+    p = make_pipeline(Router([]), tmp_path)
+    asyncio.run(p.process(THREAD))
+    rec = p.store.recent(1)[0]
+    assert "Seltos" in rec["trace"]["reply"] and "Wed 20 Jan" in rec["trace"]["reply"]

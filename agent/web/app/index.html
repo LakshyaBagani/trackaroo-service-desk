@@ -402,6 +402,11 @@ function renderThread() {
     const body = m.sender === "customer" ? highlight(m.text, marks, used) : esc(m.text);
     html += `<div class="m ${m.sender === "customer" ? "cust" : "deal"}"><div class="bub ${m.type === "forwarded" ? "fwd" : ""}">${tag}${body}<span class="t">${m.channel === "sms" ? "SMS · " : ""}${fmtTime(d)}</span></div></div>`;
   }
+  if (r.trace.reply) {
+    const d = new Date(r.thread.now);
+    if (fmtDay(d) !== lastDay) html += `<div class="day">${fmtDay(d)}</div>`;
+    html += `<div class="m deal"><div class="bub"><span class="tag">Sent by Pitwall</span>${esc(r.trace.reply)}<span class="t">${fmtTime(d)} ✓✓</span></div></div>`;
+  }
   const car = [t.vehicle.model, plateTxt(t.vehicle.reg_number)].filter(Boolean).join(" · ");
   const phone = custMsgs(r).slice(-1)[0]?.phone || "";
   const legend = [...used].map(c => `<span><i style="background:${KEY[c][0]}"></i>${KEY[c][1]}</span>`).join("");
@@ -548,8 +553,10 @@ async function reply(r) {
   const lastC = custMsgs(r).slice(-1)[0] || last;
   const when = new Date(Math.max(new Date(th.now).getTime(), new Date(last.ts).getTime()) + 2 * 60000);
   const n = S.items.length ? (parseInt(String(r.ticket.thread_id).split("~")[1] || "1") + 1) : 2;
+  const prior = [...th.messages];
+  if (r.trace.reply) prior.push({id: "m" + (prior.length + 1), channel: lastC.channel, sender: "dealer", phone: lastC.phone, ts: th.now, type: "text", text: r.trace.reply});
   const thread = {...th, thread_id: `${base(r.ticket.thread_id)}~${n}`, now: isoIST(new Date(when.getTime() + 60000)),
-    messages: [...th.messages, {id: "m" + (th.messages.length + 1), channel: lastC.channel, sender: "customer", phone: lastC.phone, ts: isoIST(when), type: "text", text}]};
+    messages: [...prior, {id: "m" + (prior.length + 1), channel: lastC.channel, sender: "customer", phone: lastC.phone, ts: isoIST(when), type: "text", text}]};
   if (await process(thread, $("#replyBtn"))) box.value = "";
 }
 let SAMPLES = [];
