@@ -93,6 +93,18 @@ async def handover(thread_id: str):
     return {"ok": True, "handover": rec["handover"]}
 
 
+@app.post("/api/tickets/{thread_id}/lane")
+async def lane(thread_id: str, request: Request):
+    try:
+        body = await request.json()
+        rec = store.set_lane(thread_id, (body or {}).get("lane"))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    if not rec:
+        raise HTTPException(404, "unknown thread")
+    return {"ok": True, "lane": rec.get("lane"), "handover": rec["handover"]}
+
+
 @app.get("/api/stats")
 async def stats(request: Request):
     return {**store.stats(), "llm": request.app.state.pipeline.llm.stats,

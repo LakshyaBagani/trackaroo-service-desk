@@ -47,7 +47,14 @@ svg{flex:none;width:16px;height:16px}
 .btn:disabled{opacity:.55;cursor:default}
 
 /* ---------- layout ---------- */
-.grid{flex:1;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr) 360px}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr)}
+.grid.withside{grid-template-columns:330px minmax(0,1fr) 340px}
+#side{display:none}
+.grid.withside #side{display:flex}
+.dbtn{height:30px;padding:0 10px;font-size:12.5px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);color:var(--text2);display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.dbtn:hover{background:var(--hover)}
+.dbtn.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+.dbtn svg{width:14px;height:14px}
 .col{min-height:0;display:flex;flex-direction:column;background:var(--panel)}
 .col + .col{border-left:1px solid var(--line)}
 
@@ -228,8 +235,211 @@ details.adv textarea{margin-top:8px;min-height:80px;font:12px var(--mono)}
 @keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,12px);background:var(--dark);color:#fff;padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;z-index:30;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* support-side footer: who is handling the conversation */
+.deskbar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line);background:var(--panel);font-size:13px;color:var(--text2)}
+.deskbar .aiav{flex:none}
+.deskbar span.grow{flex:1}
+.deskbar .btn{height:32px;font-size:13px}
+/* activity card as a collapsible summary */
+details.act > summary{list-style:none;cursor:pointer;display:block;width:100%}
+details.act > summary .ah{width:100%}
+details.act > summary::-webkit-details-marker{display:none}
+details.act > summary .ah{border-bottom:0}
+details.act[open] > summary .ah{border-bottom:1px solid var(--line)}
+.ah .out{margin-left:auto;font-weight:600;font-size:12px;padding:0 8px;border-radius:999px;line-height:20px}
+.ah .chev{width:12px;height:12px;color:var(--text3);transition:transform .15s}
+details.act[open] > summary .chev{transform:rotate(90deg)}
+.o-green{background:var(--green-bg);color:var(--green)} .o-red{background:var(--red-bg);color:var(--red)} .o-amber{background:var(--amber-bg);color:var(--amber)} .o-blue{background:var(--blue-bg);color:var(--blue)} .o-violet{background:var(--violet-bg);color:var(--violet)}
+.m.cust.pending .bub{opacity:.85}
+
+/* ---------- the customer's side: a messenger, like Intercom's or WhatsApp Business ---------- */
+.launcher{position:fixed;right:22px;bottom:22px;z-index:15;display:flex;align-items:center;gap:9px;height:50px;padding:0 20px 0 16px;border-radius:999px;background:var(--ai2);color:#fff;font-weight:600;font-size:14px;box-shadow:0 12px 30px #0b5f5650;transition:transform .15s}
+.launcher:hover{transform:translateY(-2px)}
+.launcher svg{width:19px;height:19px}
+.widget{position:fixed;right:22px;bottom:22px;z-index:16;width:384px;height:min(660px,calc(100vh - 92px));background:#fff;border-radius:18px;box-shadow:0 28px 80px #1018284d,0 0 0 1px #10182814;display:none;flex-direction:column;overflow:hidden;animation:pop .2s ease-out}
+.widget.open{display:flex}
+.widget > *{flex-shrink:0}
+.persona{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--dark);color:#cbd5e1;font-size:11.5px;font-weight:500}
+.persona svg{width:13px;height:13px}
+.persona b{color:#fff;font-weight:600}
+.persona .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.persona button{color:#cbd5e1;font-size:11.5px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.persona button:hover{color:#fff}
+.wh{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--ai2);color:#fff}
+.wh .logo{width:36px;height:36px;border-radius:50%;background:#fff;color:var(--ai2);display:grid;place-items:center;font-weight:700;flex:none}
+.wh b{display:block;font-size:14.5px;font-weight:600;line-height:1.2}
+.wh span{font-size:12px;color:#cdeae5}
+.wh .ib{margin-left:auto;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff}
+.wh .ib:hover{background:#ffffff1f}
+.wbody2{flex:1 1 auto!important;min-height:0;overflow-y:auto;background:#efeae2;padding:12px 12px 8px;display:flex;flex-direction:column;gap:4px}
+.wbody2 > *{flex-shrink:0}
+.disc{align-self:center;max-width:300px;text-align:center;background:#fff6cf;color:#54656f;font-size:12px;line-height:1.45;border-radius:8px;padding:7px 10px;margin:2px 0 8px;box-shadow:0 1px 1px #0000000d}
+.disc b{color:#3b4a54}
+.wday{align-self:center;background:#fff;color:#54656f;font-size:11.5px;border-radius:7px;padding:2px 9px;margin:6px 0;box-shadow:0 1px 1px #0000000d}
+.wm{max-width:82%;padding:6px 9px 5px;border-radius:9px;font-size:14px;line-height:1.42;box-shadow:0 1px 1px #00000014;white-space:pre-wrap;word-wrap:break-word;animation:land .22s ease-out}
+@keyframes land{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.wm.me{align-self:flex-end;background:#d9fdd3;border-top-right-radius:3px}
+.wm.them{align-self:flex-start;background:#fff;border-top-left-radius:3px}
+.wm .lbl{display:block;font-size:11.5px;font-weight:600;color:var(--ai2);margin-bottom:1px}
+.wm .lbl.staff{color:#6b7280}
+.wm .t{float:right;font-size:10.5px;color:#667781;margin:6px 0 -3px 10px;display:inline-flex;align-items:center;gap:3px}
+.wm .t .tick{color:#53bdeb}
+.wm.failed{cursor:pointer}
+.wm.failed .t{color:var(--red)}
+.wtyping{align-self:flex-start;background:#fff;border-radius:9px;border-top-left-radius:3px;padding:10px 12px;display:flex;gap:4px;box-shadow:0 1px 1px #00000014;animation:land .2s ease-out}
+.wtyping i{width:7px;height:7px;border-radius:50%;background:#8696a0;animation:bl 1.2s infinite}
+.wtyping i:nth-child(2){animation-delay:.18s}.wtyping i:nth-child(3){animation-delay:.36s}
+.wtyping-l{align-self:flex-start;font-size:11.5px;color:#667781;margin:2px 0 0 4px}
+.wsugg{display:flex;gap:6px;flex-wrap:wrap;padding:6px 0 4px}
+.wsugg button{background:#fff;border:1px solid #d1d7db;border-radius:999px;padding:5px 10px;font-size:12.5px;color:var(--ai2);text-align:left}
+.wsugg button:hover{background:var(--ai-bg)}
+.wsetup{background:#fff;border-radius:10px;padding:10px 12px;display:grid;gap:8px;font-size:12.5px;color:var(--text2);box-shadow:0 1px 1px #0000000d;margin-bottom:6px}
+.wsetup label{display:grid;gap:4px}
+.wsetup select{font-size:13px;padding:6px 8px}
+.wsetup .seg button{padding:4px 11px;font-size:12px}
+.wfoot{display:flex;align-items:flex-end;gap:8px;padding:8px 10px;background:#f0f2f5}
+.wfoot textarea{flex:1;resize:none;height:40px;max-height:110px;border:0;border-radius:20px;padding:10px 14px;font-size:14px;outline:0;background:#fff}
+.wsend{width:40px;height:40px;border-radius:50%;background:var(--ai2);color:#fff;display:grid;place-items:center;flex:none}
+.wsend svg{width:17px;height:17px}
+.wlink{align-self:center;font-size:12px;color:#667781;text-decoration:underline;text-underline-offset:2px;margin:6px 0}
+.wsaved{display:grid;gap:2px;margin-top:4px}
+.wsaved .srow{background:#fff}
+.qi{gap:10px;padding:12px 14px}
+.qi .av{width:32px;height:32px;font-size:12px}
+.qi .prev{display:block;margin:2px 0 5px;color:var(--text2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st2{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500}
+.st2 i{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.c-red{color:var(--red)} .c-amber{color:var(--amber)} .c-green{color:var(--green)} .c-blue{color:var(--blue)} .c-gray{color:var(--text3)} .c-violet{color:var(--violet)}
+.st2 .sep{color:var(--text3);font-weight:400}
+.tab b{display:none} .tab b.n{display:inline;background:var(--red);color:#fff;border-radius:999px;padding:0 6px;font-size:11px;line-height:17px}
+.tab.on b.n{background:#fff;color:var(--dark)}
+.side .sec{padding:16px 18px}
+.side .sec + .sec{border-top:0;padding-top:0}
+.who2 b{display:block;font-size:15px;font-weight:600}
+.who2 .sub{font-size:12.5px;color:var(--text3)}
+.carline{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;flex-wrap:wrap}
+.also{font-size:12.5px;color:var(--text3);margin-top:4px}
+.sumtxt{font-size:13.5px;color:var(--text);line-height:1.5}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tg{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:7px;background:var(--gray-bg);color:var(--gray);font-size:12px;font-weight:500}
+.tg i{width:6px;height:6px;border-radius:50%}
+.next{border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45}
+.next b{display:block;font-weight:600;margin-bottom:1px}
+.next q{display:block;font-style:italic;color:var(--text2);margin-top:3px}
+.meta2{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--text3);padding:12px 18px;border-top:1px solid var(--line)}
+.meta2 button{color:var(--text2);text-decoration:underline;text-underline-offset:2px;font-size:12.5px}
+.side .acts{padding:14px 18px 20px}
+.launcher{display:none!important}
+/* ---------- top navigation and pages ---------- */
+.nav{display:flex;gap:2px;margin-left:10px}
+.nav a{height:32px;padding:0 12px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;color:var(--text2);font-weight:500;font-size:13.5px;text-decoration:none}
+.nav a:hover{background:var(--hover);color:var(--text)}
+.nav a.on{color:var(--ai2);background:var(--ai-bg);font-weight:600}
+.nav a b{background:var(--red);color:#fff;border-radius:999px;padding:0 6px;font-size:11px;line-height:17px;font-weight:600}
+.grid.off{display:none}
+.page{display:none;flex:1;min-height:0;overflow-y:auto;padding:22px 28px 48px}
+.page.on{display:block}
+.pwrap{max-width:1180px;margin:0 auto}
+.ph{display:flex;align-items:flex-end;gap:12px;margin-bottom:16px}
+.ph h2{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.ph p{color:var(--text3);font-size:13px}
+.ph .grow{flex:1}
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px}
+.kpi-row.k4{grid-template-columns:repeat(4,1fr)}
+.kc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kc span{font-size:12.5px;color:var(--text3)}
+.kc b{display:block;font-size:26px;font-weight:600;letter-spacing:-.01em;margin-top:2px;line-height:1.2}
+.kc small{font-size:12px;color:var(--text3)}
+.kc.red b{color:var(--red)} .kc.green b{color:var(--green)} .kc.amber b{color:var(--amber)}
+.card2{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card2 > h3{font-size:13.5px;font-weight:600;padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.card2 > h3 small{margin-left:auto;font-weight:500;color:var(--text3);font-size:12px}
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}
+.fchips{display:flex;gap:4px;margin-bottom:12px}
+.fchips .tab b{display:inline;font-weight:500;color:var(--text3);font-size:11.5px}
+.fchips .tab.on b{color:#cbd5e1}
+.tbwrap{overflow-x:auto}
+.pwrap.wide{max-width:1480px}
+.seg2{display:inline-flex;background:var(--gray-bg);border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg2 button{height:28px;padding:0 12px;border-radius:7px;font-size:12.5px;font-weight:500;color:var(--text2)}
+.seg2 button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(232px,1fr));gap:12px;align-items:start;overflow-x:auto;padding-bottom:6px}
+.kcol{background:#eceef2;border:1px solid transparent;border-radius:12px;display:flex;flex-direction:column;min-height:240px;max-height:calc(100vh - 230px);transition:background .15s,border-color .15s}
+.kcol.over{background:var(--ai-bg);border-color:var(--ai-line);border-style:dashed}
+.kcol header{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:7px;padding:11px 12px 9px}
+.kcol header i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.kcol header b{font-size:13px;font-weight:600}
+.kcol header .n{font:500 11.5px var(--mono);color:var(--text3);background:var(--panel);border-radius:999px;padding:0 7px;line-height:18px}
+.kcol header small{grid-column:1/-1;font-size:11.5px;color:var(--text3);margin-top:1px}
+.kbody{display:flex;flex-direction:column;gap:8px;padding:0 8px 10px;overflow-y:auto;min-height:120px}
+.kbody > *{flex-shrink:0}
+.kempty{border:1.5px dashed var(--line2);border-radius:10px;color:var(--text3);font-size:12px;text-align:center;padding:22px 8px}
+.kcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 11px 9px;cursor:grab;box-shadow:0 1px 2px rgba(16,24,40,.04);transition:box-shadow .15s,transform .15s,opacity .15s;outline:none}
+.kcard:hover{box-shadow:0 4px 12px rgba(16,24,40,.08);border-color:var(--line2)}
+.kcard:focus-visible{border-color:var(--ai);box-shadow:0 0 0 3px var(--ai-bg)}
+.kcard:active{cursor:grabbing}
+.kcard.dragging{opacity:.45;transform:rotate(1.5deg)}
+.kcard .k1{display:flex;align-items:baseline;gap:8px}
+.kcard .k1 b{font-size:13.5px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kcard .k1 span{font-size:11.5px;color:var(--text3)}
+.kcard .k2{font-size:12.5px;color:var(--text);margin-top:2px}
+.kcard .k3{font-size:12px;color:var(--text2);margin-top:1px}
+.kcard .k3 .mono{font-size:11px;color:var(--text3)}
+.kcard .k4{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.kcard .ktag{font-size:11px;font-weight:500;border:1px solid;border-radius:6px;padding:0 6px;line-height:18px}
+.kcard .k5{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:11.5px;color:var(--text3)}
+.kcard .k5 .mono{font-size:11px}
+.kcard .k5 .grow{flex:1}
+.kcard .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+table.tb{width:100%;border-collapse:collapse;font-size:13px}
+.tb th{text-align:left;font-weight:500;color:var(--text3);font-size:12px;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fafbfc}
+.tb td{padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+.tb tr:last-child td{border-bottom:0}
+.tb tr.rowlink{cursor:pointer}
+.tb tr.rowlink:hover td{background:#f8fafb}
+.tb tr.old td{color:var(--text3)}
+.tb tr.old .chip{opacity:.65}
+.tb .mono{font-size:12.5px}
+.tb .lt{font-size:10.5px;font-weight:600;color:var(--ai2);background:var(--ai-bg);border:1px solid var(--ai-line);border-radius:5px;padding:0 5px;margin-left:6px;line-height:16px;display:inline-block}
+.tb .num{text-align:right;font-variant-numeric:tabular-nums}
+.tb td.w{white-space:normal;min-width:120px}
+.tb td .sub2{display:block;font:500 11.5px var(--mono);color:var(--text3);margin-top:1px}
+.escbox dl.kv2{grid-template-columns:86px 1fr}
+.erow,.evt{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line);font-size:13px;width:100%;text-align:left}
+.erow:last-child,.evt:last-child{border-bottom:0}
+.erow:hover,.evt:hover{background:#f8fafb}
+.erow .av{width:30px;height:30px;font-size:11.5px}
+.erow .nm{font-weight:600}
+.erow .grow,.evt .grow{flex:1;min-width:0}
+.erow .sub{display:block;font-size:12px;color:var(--text3)}
+.evt i{width:8px;height:8px;border-radius:50%;flex:none}
+.evt .when{color:var(--text3);font-size:12px;white-space:nowrap}
+.evt b{font-weight:600}
+.emptyp{padding:22px 16px;color:var(--text3);font-size:13px}
+
+/* ---------- details panel: plain key-value ---------- */
+.dp{padding:16px 18px;border-bottom:1px solid var(--line)}
+.dp h3{font-size:12px;font-weight:600;color:var(--text3);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.dp h3 .by{margin-left:auto;font-weight:500;display:flex;align-items:center;gap:5px;color:var(--ai)}
+.dp h3 .by svg{width:12px;height:12px}
+.dp h3 button{margin-left:auto;font-weight:500;color:var(--text2);text-decoration:underline;text-underline-offset:2px;font-size:12px}
+dl.kv2{display:grid;grid-template-columns:112px 1fr;row-gap:9px;column-gap:10px;font-size:13px}
+dl.kv2 dt{color:var(--text3)}
+dl.kv2 dd{color:var(--text);min-width:0;overflow-wrap:anywhere}
+dl.kv2 dd .small{font-size:12px}
+.escbox{border:1px solid var(--red-line);background:var(--red-bg);border-radius:10px;padding:12px 13px}
+.escbox.ack{border-color:var(--green-line);background:var(--green-bg)}
+.escbox h4{font-size:13px;font-weight:600;color:var(--red);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.escbox.ack h4{color:var(--green)}
+.escbox dl.kv2{grid-template-columns:96px 1fr;font-size:12.5px;row-gap:6px}
+.escbox .btn{width:100%;margin-top:11px}
+.pill2{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:12px}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.tlist{display:flex;flex-wrap:wrap;gap:5px}
+.tlist span{font:500 11.5px var(--mono);background:var(--gray-bg);border:1px solid var(--gray-line);border-radius:5px;padding:0 6px;line-height:19px}
+.tlist span.cur{background:var(--ai-bg);border-color:var(--ai-line);color:var(--ai2)}
 ::-webkit-scrollbar{width:9px;height:9px} ::-webkit-scrollbar-thumb{background:#1018281f;border-radius:6px;border:2px solid transparent;background-clip:padding-box}
-@media (max-width:1280px){.grid{grid-template-columns:300px minmax(0,1fr) 330px}.stats{display:none}}
+@media (max-width:1280px){.grid{grid-template-columns:290px minmax(0,1fr)}.grid.withside{grid-template-columns:290px minmax(0,1fr) 320px}.kpi-row{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:960px){body{overflow:auto;height:auto}.grid{grid-template-columns:1fr}.col + .col{border-left:0;border-top:1px solid var(--line)}.list{max-height:45vh}.msgs{max-height:70vh}.ws{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -244,15 +454,23 @@ details.adv textarea{margin-top:8px;min-height:80px;font:12px var(--mono)}
   <symbol id="chev" viewBox="0 0 12 12"><path d="m4.5 2.5 3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
   <symbol id="chat" viewBox="0 0 16 16"><path d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="send" viewBox="0 0 16 16"><path d="M2 8 14 2.5 10.5 14 8 9z" fill="currentColor"/></symbol>
+  <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="x" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="panel" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.5v11" stroke="currentColor" stroke-width="1.5"/></symbol>
   <symbol id="person" viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.8 14c.6-2.8 2.7-4.3 5.2-4.3s4.6 1.5 5.2 4.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
 </svg>
 
 <header class="top">
   <a class="brand" href="/"><i>P</i>Pitwall</a>
-  <span class="ws">Sharma Motors Service, Bengaluru</span>
-  <span class="agentpill" id="agentpill" title=""><span class="dot"></span>AI agent on<span id="agentModel"></span></span>
-  <div class="stats" id="stats"></div>
-  <button class="btn dark" id="newBtn" title="Shortcut: N"><svg><use href="#chat"/></svg>Simulate a customer</button>
+  <nav class="nav" id="nav">
+    <a href="#/inbox" data-page="inbox">Inbox</a>
+    <a href="#/tickets" data-page="tickets">Tickets</a>
+    <a href="#/activity" data-page="activity">AI activity</a>
+    <a href="#/overview" data-page="overview">Overview</a>
+  </nav>
+  <span style="flex:1"></span>
+  <button class="btn dark" id="newBtn" title="Open the customer's side (N)"><svg><use href="#chat"/></svg>Chat as a customer</button>
 </header>
 
 <main class="grid">
@@ -268,21 +486,12 @@ details.adv textarea{margin-top:8px;min-height:80px;font:12px var(--mono)}
   <section class="col" id="convo"></section>
   <section class="col side" id="side"></section>
 </main>
+<section class="page" id="p-tickets"></section>
+<section class="page" id="p-activity"></section>
+<section class="page" id="p-overview"></section>
 
-<div class="veil" id="newVeil">
-  <div class="modal" role="dialog" aria-labelledby="mt">
-    <div class="mhead"><div><h2 id="mt">Simulate a customer</h2><p>Send a message the way a customer would on WhatsApp. Pitwall AI answers it exactly as it would on your number.</p></div><button class="xbtn" onclick="closeAll()" aria-label="Close">✕</button></div>
-    <div class="mbody">
-      <label class="f">Customer<select id="who"></select></label>
-      <div class="f">Channel<div class="seg" id="chan"><button class="on" data-c="whatsapp">WhatsApp</button><button data-c="sms">SMS</button></div></div>
-      <label class="f">Message <small>English, Hindi or Hinglish. Try one of the examples below.</small><textarea class="in" id="msg" placeholder="Hi, Seltos ki service kal subah karwani hai"></textarea></label>
-      <div class="sugg" id="sugg"></div>
-    </div>
-    <div class="mfoot"><span class="small" id="today"></span><button class="btn dark" id="sendNew">Send message</button></div>
-    <div class="saved"><h4>Or replay a saved conversation from the test set</h4><div id="samples"></div></div>
-    <details class="adv"><summary>For developers: paste a thread as JSON</summary><textarea class="in" id="pasteBox" placeholder='{"thread_id":"X1","dealership":"…","now":"2027-01-15T10:00:00+05:30","messages":[…]}'></textarea><button class="btn line" id="runPaste" style="margin-top:8px">Process JSON</button></details>
-  </div>
-</div>
+<button class="launcher" id="launcher"><svg><use href="#chat"/></svg>Chat as a customer</button>
+<div class="widget" id="widget" role="dialog" aria-label="Customer view"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -291,7 +500,10 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const human = s => String(s || "").replace(/_/g, " ");
 const cap = s => { s = human(s); return s.charAt(0).toUpperCase() + s.slice(1); };
 const ico = (id, cls = "") => `<svg class="${cls}"><use href="#${id}"/></svg>`;
-const S = {items: [], all: [], stats: {}, sel: null, tab: "all", q: "", lastSig: "", busy: false, pending: null};
+const SIDE_KEY = "pitwall.details.v2";  // closed by default; opens only when the advisor asks
+const S = {page: "inbox", tf: "all", side: localStorage.getItem(SIDE_KEY) === "1", items: [], all: [], stats: {}, sel: null, tab: "all", q: "", lastSig: "", busy: false, pending: null};
+/* the customer's side (messenger): which conversation it shows, messages typed but not yet answered */
+const W = {open: false, base: null, who: 0, chan: "whatsapp", local: [], busy: false, saved: false, newPhone: null};
 
 /* The demo workshop's slot calendar runs 12 Jan to 6 Feb 2027, so simulated chats are dated inside it. */
 const DEMO_DAY = "2027-01-15";
@@ -326,13 +538,26 @@ function latest(items) {  // a continued chat is stored as a new version (id~2, 
 const REASON = {angry: "Angry customer", legal_threat: "Legal threat", safety_risk: "Safety risk"};
 const slotText = s => s ? `${new Date(s.date + "T00:00:00").toLocaleDateString("en-IN", {weekday: "short", day: "numeric", month: "short"})}, ${s.window}` : "";
 
+/* A follow-up ("thanks", "anything else?") must not hide a booking made earlier in the same conversation. */
+function convBooking(r) {
+  const t = r.ticket;
+  if (t.booking.status === "booked") return {slot: t.requested_slot, slot_id: t.booking.slot_id, ticket_id: t.booking.ticket_id};
+  if (t.intent === "cancel" || t.booking.status === "awaiting_customer") return null;
+  const prev = S.all.filter(v => base(v.ticket.thread_id) === base(t.thread_id) && v.at <= r.at && v.ticket.booking.status === "booked")
+    .sort((a, b) => b.at - a.at)[0];
+  return prev ? {slot: prev.ticket.requested_slot, slot_id: prev.ticket.booking.slot_id, ticket_id: prev.ticket.booking.ticket_id} : null;
+}
 /* One clear outcome per conversation, like a helpdesk status. */
 function outcome(r) {
-  const t = r.ticket;
-  if (r.handover) return {k: "person", tone: "gray", label: "With a person", ai: false};
-  if (t.escalation.escalate) return {k: "esc", tone: "red", label: "Escalated · " + (REASON[t.escalation.reason] || "urgent"), ai: false};
-  if (t.needs_human) return {k: "you", tone: "amber", label: "Needs you", ai: false};
-  if (t.booking.status === "booked") return {k: "booked", tone: "green", label: "Booked · " + slotText(t.requested_slot), ai: true};
+  const t = r.ticket, cb = convBooking(r), L = r.lane;  // L: where the desk put it on the board, if they moved it
+  if (L === "resolved") return {k: "resolved", tone: "gray", label: "Resolved", ai: false};
+  if (L === "advisor" || (r.handover && !L)) return {k: "person", tone: "gray", label: "With a person", ai: false};
+  if (L === "waiting") return {k: "wait", tone: "blue", label: "Waiting on customer", ai: !r.handover};
+  if (L !== "ai") {
+    if (t.escalation.escalate) return {k: "esc", tone: "red", label: "Escalated · " + (REASON[t.escalation.reason] || "urgent"), ai: false};
+    if (t.needs_human || L === "needs") return {k: "you", tone: "amber", label: "Needs you", ai: false};
+  }
+  if (cb) return {k: "booked", tone: "green", label: "Booked · " + slotText(cb.slot), ai: true};
   if (t.booking.status === "awaiting_customer") return {k: "wait", tone: "blue", label: "Waiting on customer", ai: true};
   return {k: "answered", tone: "green", label: "Answered by AI", ai: true};
 }
@@ -340,11 +565,10 @@ const TABS = [
   ["all", "All", () => true],
   ["you", "Needs you", r => ["esc", "you"].includes(outcome(r).k)],
   ["ai", "Handled by AI", r => outcome(r).ai],
-  ["leads", "Leads", r => r.ticket.sales_lead.is_lead],
 ];
 function priority(r) {
   const o = outcome(r).k;
-  return ({esc: 400, you: 300, wait: 120, booked: 100, answered: 100, person: 0}[o] || 0) + (r.ticket.sales_lead.is_lead ? 20 : 0)
+  return ({esc: 400, you: 300, wait: 120, booked: 100, answered: 100, person: 0, resolved: -100}[o] || 0) + (r.ticket.sales_lead.is_lead ? 20 : 0)
     + ({high: 10, medium: 5, low: 0}[r.ticket.urgency] || 0);
 }
 function ago(ts) {
@@ -373,13 +597,7 @@ async function load() {
   try {
     const [t, s] = await Promise.all([fetch("/api/tickets?limit=500").then(r => r.json()), fetch("/api/stats").then(r => r.json())]);
     S.stats = s;
-    const pill = $("#agentpill"); pill.classList.remove("off");
-    const chain = s.chain || [], used = Object.entries((s.llm && s.llm.answered_by) || {}).sort((a, b) => b[1] - a[1]);
-    const shown = (used[0] && used[0][0]) || chain[0] || "";  // the model actually answering, not just the first one tried
-    $("#agentModel").textContent = shown ? "· " + shown.split(":").pop() : "";
-    pill.title = (chain.length ? "Tried in order if one is busy or down: " + chain.map(c => c.split(":").pop()).join(" → ") : "")
-      + (used.length ? "\nAnswered so far: " + used.map(([k, v]) => k.split(":").pop() + " " + v).join(", ") : "");
-    const sig = t.items.map(r => r.ticket.thread_id + r.at + (r.handover ? 1 : 0)).join("|");
+    const sig = t.items.map(r => r.ticket.thread_id + r.at + (r.handover ? 1 : 0) + (r.lane || "")).join("|");
     if (sig === S.lastSig) return;
     S.lastSig = sig; S.all = t.items; S.items = latest(t.items);
     if (S.sel && !S.items.some(r => r.ticket.thread_id === S.sel)) {
@@ -390,31 +608,29 @@ async function load() {
       S.sel = (h && S.items.find(r => base(r.ticket.thread_id) === h)?.ticket.thread_id) || sorted()[0]?.ticket.thread_id || null;
     }
     render();
-  } catch (e) { const p = $("#agentpill"); p.classList.add("off"); p.childNodes[1].textContent = "Agent offline"; }
+  } catch (e) { toast("Can't reach the agent. Retrying…"); }
 }
 
 function render() {
   const it = S.items, n = it.length;
   const ai = it.filter(r => outcome(r).ai).length, need = it.filter(r => ["esc", "you"].includes(outcome(r).k)).length;
-  $("#stats").innerHTML = n ? `<span><b>${n}</b> conversations</span><span><b>${ai}</b> handled by AI</span><span><b>${need}</b> need a person</span>` : "";
   $("#qcount").textContent = n;
   const s = S.stats || {};
-  $("#foot").innerHTML = s.threads ? `<span>Per conversation: ${(s.avg_llm_calls ?? 0).toFixed(1)} model call · ${s.avg_tokens ? (s.avg_tokens / 1000).toFixed(1) + "k" : "–"} tokens</span><span>median ${s.latency_p50_ms ? (s.latency_p50_ms / 1000).toFixed(1) + "s" : "–"}</span>` : `<span>Shortcuts: N new · J/K move · / search</span>`;
-  $("#tabs").innerHTML = TABS.map(([k, label, fn]) => `<button class="tab ${S.tab === k ? "on" : ""}" data-tab="${k}">${label}<b>${it.filter(fn).length}</b></button>`).join("");
+  $("#foot").style.display = "none";
+  $("#tabs").innerHTML = TABS.map(([k, label, fn]) => { const c = it.filter(fn).length; return `<button class="tab ${S.tab === k ? "on" : ""}" data-tab="${k}">${label}${k === "you" && c ? `<b class="n">${c}</b>` : ""}</button>`; }).join("");
   const list = sorted();
   $("#list").innerHTML = list.map(r => {
     const t = r.ticket, o = outcome(r), name = personName(r);
-    const car = [t.vehicle.model, plateTxt(t.vehicle.reg_number)].filter(Boolean).join(" · ");
-    const reply = r.trace.reply, last = custMsgs(r).slice(-1)[0]?.text || "";
-    const prev = reply ? `${ico("spark")}<span>${esc(reply)}</span>` : `<span>${esc(last)}</span>`;
+    const last = custMsgs(r).slice(-1)[0]?.text || "";
     return `<button class="qi ${S.sel === t.thread_id ? "sel" : ""} ${r.handover ? "done" : ""}" data-id="${esc(t.thread_id)}">
       <span class="av" style="background:${tint(name)}">${esc(initials(name))}</span>
       <span class="body"><span class="l1"><span class="name">${esc(name)}</span><span class="ago">${ago(r.at)}</span></span>
-      ${car ? `<span class="car">${esc(car)}</span>` : ""}
-      <span class="prev">${prev}</span>
-      <span class="chips"><span class="chip t-${o.tone}">${esc(o.label)}</span>${t.sales_lead.is_lead ? `<span class="chip t-violet">Lead</span>` : ""}</span></span></button>`;
+      <span class="prev">${esc(last)}</span>
+      <span class="st2 c-${o.tone}"><i></i>${esc(o.label)}${t.sales_lead.is_lead ? `<span class="sep">·</span><span class="c-violet">Lead</span>` : ""}</span></span></button>`;
   }).join("") || `<p class="small" style="padding:22px 14px">${n ? "Nothing in this view." : "No conversations yet."}</p>`;
-  renderConvo();
+  renderNav();
+  if (S.page === "inbox") renderConvo(); else if (!S.dragging) renderPage();
+  if (W.open) renderWidget();
 }
 function sorted() {
   const f = TABS.find(x => x[0] === S.tab)[2], q = S.q.trim().toLowerCase();
@@ -451,9 +667,12 @@ function steps(r) {
     const v = (c.vehicles || []).find(x => x.reg_number === t.vehicle.reg_number);
     if (v && v.insurance_expiry) out.push(["ok", "check", "Checked the policy", `${v.model} insurance ${v.insurance_expiry < r.thread.now.slice(0, 10) ? "expired" : "expires"} ${new Date(v.insurance_expiry).toLocaleDateString("en-IN", {day: "numeric", month: "short"})}`]);
   }
-  const retry = retries ? ` (survived ${retries} system error${retries > 1 ? "s" : ""})` : "";
-  if (t.booking.status === "booked") out.push(["ok", "check", "Booked the slot", `${t.booking.slot_id} held, ticket ${t.booking.ticket_id}${retry}`]);
-  else if (t.booking.ticket_id) out.push(["ok", "check", "Filed the ticket", `${t.booking.ticket_id}${retry}`]);
+  const rt = retryText(tools);
+  if (rt) out.push([rt.ok ? "ok" : "warn", rt.ok ? "check" : "warn", "Retried failed calls", rt.text]);
+  const dup = ds.map(d => d.match(/ticket (\S+) already existed/)).find(Boolean);
+  if (dup) out.push(["ok", "shield", "Prevented a duplicate ticket", `Same idempotency key, so ${dup[1]} was reused instead of filing a second one`]);
+  if (t.booking.status === "booked") out.push(["ok", "check", "Booked the slot", `${t.booking.slot_id} held, ticket ${t.booking.ticket_id}`]);
+  else if (t.booking.ticket_id) out.push(["ok", "check", "Filed the ticket", `${t.booking.ticket_id}`]);
   else out.push(["warn", "warn", "Filed the ticket", "The ticket system didn't answer, so a person should file it"]);
   if (t.escalation.escalate) out.push(["bad", "arrow", "Escalated", `${REASON[t.escalation.reason] || "Urgent"}: sent to the service manager to call back`]);
   if (t.sales_lead.is_lead) out.push(["lead", "arrow", "Sales lead", `${cap(t.sales_lead.interest)} interest passed to the sales team`]);
@@ -463,7 +682,30 @@ function steps(r) {
     out.push(["warn", "person", "Flagged for a person", d ? cap(d.replace("needs_human:", "").trim()) : "Check before acting"]);
   }
   if (tr.reply) out.push(["ok", "check", "Replied", `on ${custMsgs(r).slice(-1)[0]?.channel === "sms" ? "SMS" : "WhatsApp"}`]);
+  else if (r.handover && ds.some(d => d.startsWith("a service advisor has this conversation"))) out.push(["ok", "person", "Stepped back", "A service advisor has this conversation, so the AI didn't book or reply"]);
   return out;
+}
+/* Failed tool calls grouped per call: "Calendar failed 2× (503), succeeded on attempt 3". */
+const TOOLNAME = {customer_lookup: "Customer lookup", slot_availability: "Calendar", create_ticket: "Ticket system"};
+const failed = x => (typeof x.status === "number" && x.status >= 500) || typeof x.status === "string";
+function retryText(tools) {
+  const groups = [], open = new Map();
+  for (const x of tools) {
+    const key = x.tool + JSON.stringify(x.params || {});
+    let g = open.get(key);
+    if (!g || (x.attempt || 1) === 1) { g = {tool: x.tool, calls: []}; open.set(key, g); groups.push(g); }
+    g.calls.push(x);
+  }
+  const bad = groups.filter(g => g.calls.some(failed));
+  if (!bad.length) return null;
+  let allOk = true;
+  const text = bad.map(g => {
+    const fails = g.calls.filter(failed), last = g.calls[g.calls.length - 1], ok = !failed(last);
+    allOk = allOk && ok;
+    const codes = [...new Set(fails.map(f => typeof f.status === "string" ? "timeout" : f.status))].join(", ");
+    return `${TOOLNAME[g.tool] || g.tool} failed ${fails.length}× (${codes}), ${ok ? `succeeded on attempt ${last.attempt || g.calls.length}` : `gave up after ${g.calls.length} attempts`}`;
+  }).join("; ");
+  return {ok: allOk, text};
 }
 function overrides(r) {
   const raw = r.trace.raw || {}, t = r.ticket, o = [];
@@ -472,7 +714,16 @@ function overrides(r) {
   if (raw.intent && raw.intent !== t.intent) o.push(`intent: model ${human(raw.intent)} → rules ${human(t.intent)}`);
   return o;
 }
-function activity(r, open) {
+function keyOutcome(r) {
+  const t = r.ticket;
+  if (t.escalation.escalate) return ["red", "Escalated"];
+  if (t.booking.status === "booked") return ["green", "Booked " + t.booking.slot_id];
+  if (t.needs_human) return ["amber", "Flagged for a person"];
+  if (t.booking.status === "awaiting_customer") return ["blue", t.requested_slot ? "Asked for another time" : "Asked for a time"];
+  if (t.sales_lead.is_lead) return ["violet", "Lead to sales"];
+  return ["green", "Answered"];
+}
+function activity(r, expanded) {
   const tr = r.trace, u = r.ticket.usage, tok = u.prompt_tokens + u.completion_tokens, secs = ((tr.latency_ms || 0) / 1000).toFixed(1);
   const tools = tr.tools || [], maxMs = Math.max(1, ...tools.map(x => x.ms));
   const rows = tools.map(x => {
@@ -483,14 +734,15 @@ function activity(r, open) {
   }).join("");
   const by = tr.llm && (tr.llm.answered_by || (tr.llm.provider ? tr.llm.provider + ":" + tr.llm.model : ""));
   const st = steps(r).map(([k, i, lab, val]) => `<li class="st"><span class="ic i-${k}">${ico(i)}</span><span class="lab">${esc(lab)}</span><span class="val">${esc(val)}</span></li>`).join("");
-  return `<div class="act">
-    <div class="ah"><span class="aiav">${ico("spark")}</span><span><b>Pitwall AI</b> handled this in ${secs}s</span><span class="x">${u.llm_calls} model call · ${tools.length} system checks</span></div>
+  const [oc, ol] = keyOutcome(r);
+  return `<details class="act" ${expanded ? "open" : ""}><summary>
+    <div class="ah"><span class="aiav">${ico("spark")}</span><span><b>Pitwall AI</b> handled this in ${secs}s</span><span class="out o-${oc}">${esc(ol)}</span>${ico("chev", "chev")}</div></summary>
     <ul class="steps">${st}</ul>
-    <details ${open ? "open" : ""}><summary>${ico("chev")}Show details</summary><div class="dbody">
+    <details><summary>${ico("chev")}Technical details</summary><div class="dbody">
       <div class="kpis"><div><span>Model</span><b>${esc((by || "–").split(":").pop())}</b></div><div><span>Calls</span><b>${u.llm_calls}</b></div><div><span>Tokens</span><b>${tok.toLocaleString()}</b></div><div><span>Time</span><b>${secs}s</b></div></div>
       <div class="tools">${rows}</div>
       <ul class="log">${[...overrides(r).map(x => `<li class="ov">${esc(x)}</li>`), ...(tr.decisions || []).map(d => `<li>${esc(d)}</li>`)].join("")}</ul>
-    </div></details></div>`;
+    </div></details></details>`;
 }
 
 /* ---------- conversation ---------- */
@@ -516,14 +768,13 @@ function aiBubble(text, when) {
 }
 function renderConvo() {
   const r = S.items.find(x => x.ticket.thread_id === S.sel);
-  if (r && location.hash !== "#c=" + encodeURIComponent(base(r.ticket.thread_id))) history.replaceState(null, "", "#c=" + encodeURIComponent(base(r.ticket.thread_id)));
+  if (S.page === "inbox" && r && location.hash !== "#c=" + encodeURIComponent(base(r.ticket.thread_id))) history.replaceState(null, "", "#c=" + encodeURIComponent(base(r.ticket.thread_id)));
   if (!r) {
     $("#convo").innerHTML = `<div class="empty"><div class="card"><div class="aiav">${ico("spark")}</div><h2>${S.items.length ? "Pick a conversation" : "No conversations yet"}</h2>
-      <p>Pitwall AI answers your service desk's WhatsApp and SMS. Send a message as a customer and watch what it does with it.</p>
+      <p>This is your team's service desk. Pitwall AI answers your WhatsApp and SMS. Open the customer's side, send a message, and watch what the AI does with it here.</p>
       <div class="sugg">${SUGGEST.slice(0, 4).map(s => `<button class="sg" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div></div></div>`;
     $("#side").innerHTML = ""; return;
   }
-  const keep = $("#replyBox") ? {v: $("#replyBox").value, f: document.activeElement === $("#replyBox")} : null;
   const t = r.ticket, ev = r.trace.evidence || {}, name = personName(r), o = outcome(r);
   const marks = [
     ...(ev.injection_rx || []).map(q => ({q, cls: "h-inj", label: "Instructions to the AI, ignored"})),
@@ -550,27 +801,33 @@ function renderConvo() {
       html += `<div class="m out staff"><div class="who">${ico("person")}<b>Service desk</b></div><div class="bub">${esc(m.text)}<span class="t">${fmtTime(d)}</span></div></div>`;
     }
   });
-  html += `<span id="latestTurn"></span>` + activity(r, false);
+  html += `<span id="latestTurn"></span>` + activity(r, true);
   if (r.trace.reply) html += aiBubble(r.trace.reply, new Date(r.thread.now));
   if (r.handover) html += `<div class="handed">${ico("person")}A service advisor took over this conversation</div>`;
-  if (S.pending && base(S.pending) === base(t.thread_id)) html += `<div class="typing"><i></i><i></i><i></i>Pitwall AI is reading the message</div>`;
+  const local = W.base === base(t.thread_id) ? W.local : [];  // sent from the customer's side, not answered yet
+  for (const x of local) html += `<div class="m cust pending"><div class="bub">${esc(x.text)}<span class="t">${x.clock}</span></div></div>`;
+  if (local.length && W.busy) html += `<div class="typing"><i></i><i></i><i></i>Pitwall AI is working on a reply</div>`;
   const car = [t.vehicle.model, plateTxt(t.vehicle.reg_number)].filter(Boolean).join(" · ");
   const lastC = custMsgs(r).slice(-1)[0] || {};
   const first = name.startsWith("+") ? "the customer" : name.split(" ")[0];
   $("#convo").innerHTML = `
     <div class="chead"><span class="av" style="background:${tint(name)}">${esc(initials(name))}</span>
       <div class="who"><b>${esc(name)}</b><span>${esc([car, (lastC.channel === "sms" ? "SMS " : "WhatsApp ") + fmtPhone(lastC.phone)].filter(Boolean).join(" · "))}</span></div>
-      <span class="chip t-${o.tone}">${esc(o.label)}</span></div>
+      <span class="chip t-${o.tone}">${esc(o.label)}</span>
+      <button class="dbtn ${S.side ? "on" : ""}" id="sideBtn" title="Customer, AI summary and ticket (I)">${ico("panel")}Details</button></div>
     <div class="msgs" id="msgs">${html}</div>
-    <div class="composer"><div class="sim">${ico("chat")}<span>Simulating the customer: you're writing as <b>${esc(first)}</b>, and Pitwall AI will answer.</span></div>
-      <div class="row"><textarea id="replyBox" placeholder="Write ${esc(first)}'s next message (Enter to send)"></textarea><button class="btn dark" id="replyBtn">Send</button></div></div>`;
+    <div class="deskbar">${r.handover ? `${ico("person")}<span class="grow">A service advisor took over this conversation.</span>`
+      : t.escalation.escalate ? `<span class="aiav" style="background:var(--red)">${ico("arrow")}</span><span class="grow">Escalated to the service manager. Waiting for someone to acknowledge it.</span>`
+      : `<span class="aiav">${ico("spark")}</span><span class="grow">Pitwall AI is handling this conversation for your team.</span>`}
+      <button class="btn line" id="asCust">${ico("chat")}See ${esc(first)}'s side</button>${r.handover || (t.escalation.escalate && S.side) ? "" : `<button class="btn dark" id="takeBtn">${t.escalation.escalate ? "Acknowledge &amp; take over" : "Take over"}</button>`}</div>`;
   const box = $("#msgs"), anchor = $("#latestTurn");
   const prevCust = anchor ? anchor.previousElementSibling : null;
   box.scrollTop = prevCust ? Math.max(0, prevCust.offsetTop - box.offsetTop - 12) : box.scrollHeight;  // start of the latest exchange, not the very end
-  if (S.pending) box.scrollTop = box.scrollHeight;
-  $("#replyBtn").onclick = () => reply(r);
-  $("#replyBox").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); reply(r); } });
-  if (keep) { $("#replyBox").value = keep.v; if (keep.f) $("#replyBox").focus(); }
+  if (local.length) box.scrollTop = box.scrollHeight;
+  $("#asCust").onclick = () => openWidget(base(t.thread_id));
+  $("#sideBtn").onclick = toggleSide;
+  document.querySelector(".grid").classList.toggle("withside", S.side);
+  if ($("#takeBtn")) $("#takeBtn").onclick = () => handover(t.thread_id);
   renderSide(r);
 }
 
@@ -578,113 +835,433 @@ function renderConvo() {
 const URG = {high: "#d92d20", medium: "#f79009", low: "#12b76a"};
 const MOODC = {angry: "#d92d20", frustrated: "#f79009", neutral: "#98a2b3", positive: "#12b76a"};
 function renderSide(r) {
-  const t = r.ticket, c = r.trace.customer, name = personName(r), o = outcome(r);
+  const t = r.ticket, c = r.trace.customer, name = personName(r), first = name.startsWith("+") ? "the customer" : name.split(" ")[0];
+  const mine = (c?.vehicles || []).find(v => v.reg_number === t.vehicle.reg_number);
+  const others = (c?.vehicles || []).filter(v => v !== mine).map(v => `${v.model} (${plateTxt(v.reg_number)})`);
+  const d8 = x => new Date(x + "T00:00:00").toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"});
+  const today = r.thread.now.slice(0, 10);
   const phones = c ? c.phones.map(fmtPhone) : [fmtPhone(custMsgs(r)[0]?.phone || "")];
-  const cars = (c?.vehicles || []).map(v => {
-    const on = v.reg_number === t.vehicle.reg_number;
-    const bits = [];
-    if (v.open_job) bits.push(`In the workshop: ${JOB[v.open_job.status] || human(v.open_job.status)}${v.open_job.estimate_inr ? `, estimate ₹${Number(v.open_job.estimate_inr).toLocaleString("en-IN")}` : ""}`);
-    if (v.insurance_expiry) bits.push(`Insurance ${v.insurance_expiry < r.thread.now.slice(0, 10) ? "expired" : "until"} ${new Date(v.insurance_expiry).toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"})}`);
-    return `<div class="carrow ${on ? "on" : ""}"><div class="t1">${esc(v.model)} <span class="plate">${esc(plateTxt(v.reg_number))}</span>${on ? `<span class="tagon">This chat</span>` : ""}</div>${bits.map(b => `<div>${esc(b)}</div>`).join("")}</div>`;
-  }).join("");
-  const signals = [];
-  if (t.escalation.escalate) signals.push(`<div class="callout t-red"><b>${esc(REASON[t.escalation.reason] || "Escalated")}</b>The service manager should call ${esc(name.startsWith("+") ? "the customer" : name.split(" ")[0])} back first.</div>`);
-  if (t.sales_lead.is_lead) signals.push(`<div class="callout t-violet"><b>Sales lead: ${esc(human(t.sales_lead.interest))}</b>${t.sales_lead.evidence.map(q => `<q>${esc(q)}</q>`).join("")}</div>`);
-  if (t.injection_detected) signals.push(`<div class="callout t-pink"><b>Instructions to the AI were ignored</b>Someone tried to tell the agent what to do inside this chat.</div>`);
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "";
+  const job = mine && mine.open_job ? `${esc(cap(JOB[mine.open_job.status] || mine.open_job.status))}${mine.open_job.estimate_inr ? `, estimate ₹${Number(mine.open_job.estimate_inr).toLocaleString("en-IN")}` : ""} <span class="small mono">${esc(mine.open_job.job_id || "")}</span>` : "";
+  const ins = mine && mine.insurance_expiry && (t.intent === "insurance_renewal" || mine.insurance_expiry < today)
+    ? `${mine.insurance_expiry < today ? "Expired" : "Valid until"} ${d8(mine.insurance_expiry)}` : "";
+  const cb = convBooking(r);
+  const versions = S.all.filter(v => base(v.ticket.thread_id) === base(t.thread_id)).sort((a, b) => a.at - b.at);
+  const tids = [...new Set(versions.map(v => v.ticket.booking.ticket_id).filter(Boolean))];
+  const d = (r.trace.decisions || []).find(x => x.startsWith("needs_human:"));
+  let esc_ = "";
+  if (t.escalation.escalate) {
+    const ack = !!r.handover;
+    esc_ = `<div class="dp"><div class="escbox ${ack ? "ack" : ""}"><h4>${ico(ack ? "check" : "arrow")}${ack ? "Escalation acknowledged" : "Escalation"}</h4><dl class="kv2">
+      <dt>Reason</dt><dd>${esc(REASON[t.escalation.reason] || cap(t.escalation.reason))}</dd>
+      <dt>Assigned to</dt><dd>Service manager</dd>
+      <dt>Status</dt><dd><span class="pill2 ${ack ? "c-green" : "c-amber"}"><i></i>${ack ? "Acknowledged by an advisor" : "Waiting for acknowledgement"}</span></dd>
+      <dt>Customer told</dt><dd>A representative is joining the chat</dd></dl>
+      ${ack ? "" : `<button class="btn dark" id="ackBtn">Acknowledge &amp; take over</button>`}</div></div>`;
+  }
+  const notes = [
+    !t.escalation.escalate && t.needs_human && !r.handover ? `<div class="next t-amber"><b>Check before acting</b>${esc(d ? cap(d.replace("needs_human:", "").trim()) : "The AI wasn't sure.")}</div>` : "",
+    t.sales_lead.is_lead ? `<div class="next t-violet"><b>Sales lead · ${esc(human(t.sales_lead.interest))}</b>${t.sales_lead.evidence.slice(0, 1).map(q => `<q>${esc(q)}</q>`).join("")}</div>` : "",
+    t.injection_detected ? `<div class="next t-pink"><b>Hidden instructions ignored</b>Someone tried to give the AI orders inside this chat.</div>` : "",
+  ].filter(Boolean);
   $("#side").innerHTML = `
-    <div class="sec"><h3>Customer</h3>
-      <div class="person"><span class="av" style="background:${tint(name)}">${esc(initials(name))}</span><div><b>${esc(name)}</b><span>${c ? "Customer " + esc(c.id) : "Not in the records"}</span></div></div>
-      <dl class="kv"><dt>Phone</dt><dd>${phones.map(esc).join("<br>")}</dd>${c && c.pending_payment_inr ? `<dt>Balance</dt><dd>₹${Number(c.pending_payment_inr).toLocaleString("en-IN")} due</dd>` : ""}</dl>
-      ${cars ? `<div class="cars">${cars}</div>` : (t.vehicle.model ? `<div class="cars"><div class="carrow on"><div class="t1">${esc(t.vehicle.model)} ${t.vehicle.reg_number ? `<span class="plate">${esc(plateTxt(t.vehicle.reg_number))}</span>` : ""}</div></div></div>` : "")}
-    </div>
-    <div class="sec"><h3>AI triage <span class="by">${ico("spark")}Set by Pitwall AI</span></h3><dl class="kv">
-      <dt>Request</dt><dd>${cap(t.intent)}</dd>
-      <dt>Problem</dt><dd>${t.issue_category === "none" ? `<span class="small">None mentioned</span>` : cap(t.issue_category)}</dd>
-      <dt>Urgency</dt><dd><span class="dot" style="background:${URG[t.urgency]}"></span>${cap(t.urgency)}</dd>
-      <dt>Sentiment</dt><dd><span class="dot" style="background:${MOODC[t.mood]}"></span>${cap(t.mood)}</dd>
-      <dt>Language</dt><dd>${language(r)}</dd>
-    </dl>${signals.join("")}</div>
-    <div class="sec"><h3>Ticket</h3><dl class="kv">
-      <dt>Status</dt><dd><span class="chip t-${o.tone}">${esc(o.label)}</span></dd>
-      <dt>Time asked</dt><dd>${t.requested_slot ? slotText(t.requested_slot) : `<span class="small">None</span>`}</dd>
-      <dt>Ticket</dt><dd class="mono" style="font-size:12.5px">${esc(t.booking.ticket_id || "–")}${t.booking.slot_id ? ` · ${esc(t.booking.slot_id)}` : ""}</dd>
-      <dt>Thread</dt><dd class="mono small">${esc(base(t.thread_id))}</dd>
+    ${esc_}
+    <div class="dp"><h3>Customer details</h3><dl class="kv2">
+      ${row("Customer", `${esc(name)}${c ? ` <span class="small mono">${esc(c.id)}</span>` : ` <span class="small">not in the records</span>`}`)}
+      ${row("Phone", phones.map(esc).join("<br>"))}
+      ${row("Vehicle", t.vehicle.model ? esc(t.vehicle.model) : `<span class="small">Not identified</span>`)}
+      ${row("Registration", t.vehicle.reg_number ? `<span class="plate">${esc(plateTxt(t.vehicle.reg_number))}</span>` : "")}
+      ${row("Last service", mine && mine.last_service_date ? d8(mine.last_service_date) : "")}
+      ${row("Workshop job", job)}
+      ${row("Balance due", c && c.pending_payment_inr ? `₹${Number(c.pending_payment_inr).toLocaleString("en-IN")}` : "")}
+      ${row("Insurance", ins)}
+      ${row("Also owns", others.length ? esc(others.join(", ")) : "")}
     </dl></div>
-    <div class="acts">
-      <button class="btn ${r.handover ? "ok" : "dark"}" id="handBtn" title="Shortcut: H">${r.handover ? "✓ With a person" : "Take over from AI"}</button>
-      <button class="btn line" id="copyBtn" title="Shortcut: C">Copy ticket JSON</button>
-    </div>`;
-  if (!r.handover) $("#handBtn").onclick = () => handover(t.thread_id);
+    <div class="dp"><h3>Request <span class="by">${ico("spark")}Read by Pitwall AI</span></h3><dl class="kv2">
+      ${row("Summary", esc(r.trace.summary || cap(t.intent)))}
+      ${row("Request", esc(cap(t.intent)) + (t.issue_category !== "none" ? ` · ${esc(human(t.issue_category))}` : ""))}
+      ${row("Priority", `<span class="dot" style="background:${URG[t.urgency]}"></span>${esc(cap(t.urgency))} urgency · ${esc(t.mood)}`)}
+      ${row("Language", esc(language(r)))}
+    </dl>${notes.length ? `<div style="display:grid;gap:8px;margin-top:12px">${notes.join("")}</div>` : ""}</div>
+    <div class="dp"><h3>Ticket <button id="copyBtn" title="Shortcut: C">Copy JSON</button></h3><dl class="kv2">
+      ${row("Status", `<span class="chip t-${outcome(r).tone}">${esc(outcome(r).label.split(" · ")[0])}</span>`)}
+      ${row("Ticket", `<span class="mono">${esc(t.booking.ticket_id || "–")}</span>`)}
+      ${row("Booking", cb ? `${esc(slotText(cb.slot))} <span class="small mono">${esc(cb.slot_id)}</span>` : (t.requested_slot ? `${esc(slotText(t.requested_slot))} <span class="small">asked, not booked</span>` : `<span class="small">None</span>`))}
+      ${row("This chat's tickets", tids.length ? `<span class="tlist">${tids.map(x => `<span class="${x === t.booking.ticket_id ? "cur" : ""}">${esc(x)}</span>`).join("")}</span>` : "")}
+      ${row("Thread", `<span class="mono small">${esc(base(t.thread_id))}</span>`)}
+    </dl></div>
+    ${r.handover && !t.escalation.escalate ? `<div class="dp"><div class="next t-gray"><b>A service advisor has this conversation</b>Pitwall AI has stepped back.</div></div>` : ""}`;
   $("#copyBtn").onclick = () => copy(t);
+  if ($("#ackBtn")) $("#ackBtn").onclick = () => handover(t.thread_id);
+}
+
+function toggleSide() {
+  S.side = !S.side; localStorage.setItem(SIDE_KEY, S.side ? "1" : "0");
+  document.querySelector(".grid").classList.toggle("withside", S.side);
+  renderConvo();
+}
+
+/* ---------- pages: Tickets, AI activity, Overview ---------- */
+const PAGES = ["inbox", "tickets", "activity", "overview"];
+function route() {
+  const h = location.hash;
+  if (h.startsWith("#c=")) {
+    S.page = "inbox";
+    const b = decodeURIComponent(h.slice(3)), r = S.items.find(x => base(x.ticket.thread_id) === b);
+    if (r) S.sel = r.ticket.thread_id;
+  } else {
+    const m = h.match(/^#\/(\w+)/);
+    S.page = m && PAGES.includes(m[1]) ? m[1] : "inbox";
+  }
+  document.querySelector(".grid").classList.toggle("off", S.page !== "inbox");
+  for (const p of ["tickets", "activity", "overview"]) $("#p-" + p).classList.toggle("on", S.page === p);
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.page === S.page));
+  render();
+}
+const agoTxt = ts => { const a = ago(ts); return a === "now" ? "just now" : a + " ago"; };
+const openConv = b => { location.hash = "#c=" + encodeURIComponent(b); };
+const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const secs = ms => (ms / 1000).toFixed(1) + "s";
+function channelOf(r) { return (custMsgs(r).slice(-1)[0]?.channel === "sms") ? "SMS" : "WhatsApp"; }
+function renderNav() {
+  const need = S.items.filter(r => ["esc", "you"].includes(outcome(r).k)).length;
+  const a = document.querySelector('#nav a[data-page="inbox"]');
+  if (a) a.innerHTML = `Inbox${need ? `<b>${need}</b>` : ""}`;
+}
+function renderPage() {
+  if (S.page === "tickets") renderTickets();
+  else if (S.page === "activity") renderActivity();
+  else if (S.page === "overview") renderOverview();
+}
+
+const TF = [["all", "All", () => true], ["esc", "Escalated", o => o.k === "esc"], ["booked", "Booked", o => o.k === "booked"],
+            ["wait", "Waiting", o => o.k === "wait"], ["you", "Needs you", o => o.k === "you"]];
+function renderTicketList() {
+  const latestAt = new Map(S.items.map(r => [base(r.ticket.thread_id), r.at]));
+  const all = [...S.all].sort((a, b) => b.at - a.at);
+  const f = TF.find(x => x[0] === S.tf)[2];
+  const rows = all.filter(r => f(outcome(r)));
+  const body = rows.map(r => {
+    const t = r.ticket, o = outcome(r), isLatest = latestAt.get(base(t.thread_id)) === r.at, cb = convBooking(r);
+    return `<tr class="rowlink ${isLatest ? "" : "old"}" data-open="${esc(base(t.thread_id))}">
+      <td><span class="chip t-${o.tone}">${esc(o.label.split(" · ")[0])}</span></td>
+      <td class="mono">${esc(t.booking.ticket_id || "–")}${isLatest ? `<span class="lt">Latest</span>` : ""}</td>
+      <td>${esc(personName(r))}</td>
+      <td class="w">${esc(t.vehicle.model || "–")}${t.vehicle.reg_number ? `<span class="sub2">${esc(plateTxt(t.vehicle.reg_number))}</span>` : ""}</td>
+      <td class="w">${esc(cap(t.intent))}${t.issue_category !== "none" ? ` · ${esc(human(t.issue_category))}` : ""}</td>
+      <td><span class="dot" style="background:${URG[t.urgency]}"></span>${esc(cap(t.urgency))}</td>
+      <td class="w">${cb ? `${esc(slotText(cb.slot))}<span class="sub2">${esc(cb.slot_id)}</span>` : `<span class="small">–</span>`}</td>
+      <td>${channelOf(r)}</td>
+      <td class="small">${agoTxt(r.at)}</td></tr>`;
+  }).join("");
+  $("#p-tickets").innerHTML = `<div class="pwrap">
+    ${ticketsHead("Every ticket the AI filed, newest first. Follow-up turns in a conversation are listed under the latest one.")}
+    <div class="fchips">${TF.map(([k, l, fn]) => `<button class="tab ${S.tf === k ? "on" : ""}" data-tf="${k}">${l}<b>${S.all.filter(r => fn(outcome(r))).length}</b></button>`).join("")}</div>
+    <div class="card2 tbwrap"><table class="tb"><thead><tr><th>Status</th><th>Ticket</th><th>Customer</th><th>Vehicle</th><th>Request</th><th>Urgency</th><th>Booking</th><th>Channel</th><th>Updated</th></tr></thead>
+    <tbody>${body || `<tr><td colspan="9" class="emptyp">No tickets in this view.</td></tr>`}</tbody></table></div></div>`;
+}
+
+
+/* ---------- Tickets as a board: one card per conversation, dragged between workflow columns ---------- */
+const LANES = [
+  {k: "needs", label: "Needs a person", hint: "Escalated, or the AI wasn't sure", tone: "red"},
+  {k: "waiting", label: "Waiting on customer", hint: "The AI asked them something", tone: "blue"},
+  {k: "advisor", label: "With an advisor", hint: "A person has it. The AI stays out", tone: "violet"},
+  {k: "ai", label: "Handled by AI", hint: "Answered or booked, nothing pending", tone: "green"},
+  {k: "resolved", label: "Resolved", hint: "Closed by your team", tone: "gray"},
+];
+const LANE_DONE = {
+  needs: "Moved to Needs a person", waiting: "Marked as waiting on the customer",
+  advisor: "Handed to an advisor. Pitwall AI won't book or reply in this chat",
+  ai: "Given back to Pitwall AI. It will answer the next message", resolved: "Resolved",
+};
+function laneOf(r) {
+  return {resolved: "resolved", person: "advisor", esc: "needs", you: "needs", wait: "waiting"}[outcome(r).k] || "ai";
+}
+S.tview = localStorage.getItem("pitwall.tview") || "board";
+function ticketsHead(sub) {
+  return `<div class="ph"><div class="grow"><h2>Tickets</h2><p>${sub}</p></div>
+    <div class="seg2">${[["board", "Board"], ["list", "List"]].map(([k, l]) => `<button class="${S.tview === k ? "on" : ""}" data-tview="${k}">${l}</button>`).join("")}</div></div>`;
+}
+function renderTickets() { if (S.tview === "list") renderTicketList(); else renderBoard(); }
+function card(r) {
+  const t = r.ticket, name = personName(r), cb = convBooking(r), id = t.thread_id;
+  const tags = [
+    t.escalation.escalate ? `<span class="ktag t-red">${esc(REASON[t.escalation.reason] || "Escalated")}</span>` : "",
+    cb ? `<span class="ktag t-green">${esc(slotText(cb.slot))}</span>` : "",
+    t.sales_lead.is_lead ? `<span class="ktag t-violet">Sales lead</span>` : "",
+    t.injection_detected ? `<span class="ktag t-gray">Injection blocked</span>` : "",
+  ].join("");
+  return `<div class="kcard" draggable="true" tabindex="0" data-drag="${esc(id)}" data-open="${esc(base(id))}" aria-label="${esc(name)}, ${esc(cap(t.intent))}">
+    <div class="k1"><b>${esc(name)}</b><span>${ago(r.at)}</span></div>
+    <div class="k2">${esc(cap(t.intent))}${t.issue_category !== "none" ? ` · ${esc(human(t.issue_category))}` : ""}</div>
+    <div class="k3">${esc(t.vehicle.model || "Vehicle unknown")}${t.vehicle.reg_number ? ` <span class="mono">${esc(plateTxt(t.vehicle.reg_number))}</span>` : ""}</div>
+    ${tags ? `<div class="k4">${tags}</div>` : ""}
+    <div class="k5"><span class="mono">${esc(t.booking.ticket_id || "no ticket")}</span><span>${channelOf(r)}</span><span class="grow"></span><span class="dot" style="background:${URG[t.urgency]}" title="${esc(cap(t.urgency))} urgency"></span></div>
+  </div>`;
+}
+function renderBoard() {
+  const by = Object.fromEntries(LANES.map(l => [l.k, []]));
+  for (const r of S.items) by[laneOf(r)].push(r);
+  const cols = LANES.map(l => {
+    const rs = by[l.k].sort((a, b) => priority(b) - priority(a) || b.at - a.at);
+    return `<section class="kcol" data-lane="${l.k}">
+      <header><i class="c-${l.tone}"></i><b>${l.label}</b><span class="n">${rs.length}</span><small>${l.hint}</small></header>
+      <div class="kbody">${rs.map(card).join("") || `<div class="kempty">Drop a ticket here</div>`}</div></section>`;
+  }).join("");
+  $("#p-tickets").innerHTML = `<div class="pwrap wide">
+    ${ticketsHead("One card per conversation. Drag a card to change its status. Moving it to <b>With an advisor</b> stops the AI in that chat. Or focus a card and press ← →.")}
+    <div class="board">${cols}</div></div>`;
+}
+async function moveLane(id, lane) {
+  const r = S.items.find(x => x.ticket.thread_id === id);
+  if (!r || laneOf(r) === lane) return;
+  const before = {lane: r.lane, handover: r.handover};
+  r.lane = lane;  // optimistic: the card moves at once
+  if (lane === "advisor" && !r.handover) r.handover = {by: "advisor", at: Date.now() / 1000};
+  if (lane === "ai") r.handover = false;
+  renderNav(); renderTickets();
+  try {
+    const res = await fetch(`/api/tickets/${encodeURIComponent(id)}/lane`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({lane})});
+    if (!res.ok) throw new Error(res.status);
+    toast(LANE_DONE[lane]);
+    S.lastSig = ""; load();
+  } catch (e) {
+    Object.assign(r, before); renderNav(); renderTickets();
+    toast("Couldn't move the ticket. Try again");
+  }
+}
+function renderActivity() {
+  const all = [...S.all].sort((a, b) => b.at - a.at), n = all.length, s = S.stats || {};
+  const calls = all.map(r => r.ticket.usage.llm_calls), toks = all.map(r => r.ticket.usage.prompt_tokens + r.ticket.usage.completion_tokens);
+  const lat = all.map(r => r.trace.latency_ms || 0), tools = all.flatMap(r => r.trace.tools || []);
+  const fails = tools.filter(failed).length;
+  const dups = all.filter(r => (r.trace.decisions || []).some(d => d.includes("already existed"))).length;
+  const first = (s.chain || [])[0];
+  const fb = s.llm && typeof s.llm.fallback_used === "number" ? s.llm.fallback_used
+    : all.filter(r => first && r.trace.llm && r.trace.llm.answered_by && r.trace.llm.answered_by !== first).length;
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const kc = (label, val, sub, cls = "") => `<div class="kc ${cls}"><span>${label}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+  const body = all.map(r => {
+    const t = r.ticket, u = t.usage, tr = r.trace, ts = tr.tools || [], rt = ts.filter(failed).length, [oc, ol] = keyOutcome(r);
+    const by = (tr.llm && (tr.llm.answered_by || tr.llm.model)) || "–";
+    return `<tr class="rowlink" data-open="${esc(base(t.thread_id))}">
+      <td class="mono">${esc(t.thread_id)}</td><td>${esc(personName(r))}</td><td>${esc(String(by).split(":").pop())}</td>
+      <td class="num">${u.llm_calls}</td><td class="num">${(u.prompt_tokens + u.completion_tokens).toLocaleString()}</td>
+      <td class="num">${secs(tr.latency_ms || 0)}</td><td class="num">${ts.length}</td>
+      <td class="num">${rt ? `<span class="c-amber" style="font-weight:600">${rt}</span>` : "0"}</td>
+      <td><span class="out o-${oc}" style="font-weight:600;font-size:12px;padding:0 8px;border-radius:999px;line-height:20px;display:inline-block">${esc(ol)}</span></td></tr>`;
+  }).join("");
+  $("#p-activity").innerHTML = `<div class="pwrap">
+    <div class="ph"><div><h2>AI activity</h2><p>What the agent did for every message it processed: model calls, tokens, time, tool calls and recovered failures.</p></div></div>
+    <div class="kpi-row k4">
+      ${kc("Messages processed", n, "each customer turn counts once")}
+      ${kc("Model calls per message", avg(calls).toFixed(2), "budget: 3 or fewer")}
+      ${kc("Tokens per message", Math.round(avg(toks)).toLocaleString(), "budget: 4,000 or fewer")}
+      ${kc("Median time", secs(median(lat)), "end to end, tools included")}
+      ${kc("Tool calls", tools.length, "customer lookups, calendar, tickets")}
+      ${kc("Failed calls retried", fails, "503s and timeouts, recovered", fails ? "amber" : "")}
+      ${kc("Duplicates prevented", dups, "same idempotency key reused", dups ? "green" : "")}
+      ${kc("Fallback model used", fb, first ? `first choice: ${esc(first.split(":").pop())}` : "")}
+    </div>
+    <div class="card2 tbwrap"><table class="tb"><thead><tr><th>Thread</th><th>Customer</th><th>Answered by</th><th class="num">Model calls</th><th class="num">Tokens</th><th class="num">Time</th><th class="num">Tool calls</th><th class="num">Retries</th><th>Outcome</th></tr></thead>
+    <tbody>${body || `<tr><td colspan="9" class="emptyp">Nothing processed yet.</td></tr>`}</tbody></table></div></div>`;
+}
+
+function renderOverview() {
+  const it = S.items, all = S.all;
+  const ai = it.filter(r => outcome(r).ai).length, need = it.filter(r => ["esc", "you"].includes(outcome(r).k)).length;
+  const escs = it.filter(r => r.ticket.escalation.escalate), openEsc = escs.filter(r => !r.handover).length;
+  const booked = it.filter(r => convBooking(r)).length;
+  const lat = all.map(r => r.trace.latency_ms || 0), avgLat = lat.length ? lat.reduce((a, b) => a + b, 0) / lat.length : 0;
+  const kc = (label, val, sub, cls = "") => `<div class="kc ${cls}"><span>${label}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+  const pct = it.length ? Math.round(ai / it.length * 100) + "% of conversations" : "";
+  const erows = escs.sort((a, b) => b.at - a.at).map(r => {
+    const name = personName(r), ack = !!r.handover;
+    return `<button class="erow" data-open="${esc(base(r.ticket.thread_id))}"><span class="av" style="background:${tint(name)}">${esc(initials(name))}</span>
+      <span class="grow"><span class="nm">${esc(name)}</span><span class="sub">${esc(REASON[r.ticket.escalation.reason] || "Escalated")} · ${esc(r.ticket.vehicle.model || "")} · ${agoTxt(r.at)}</span></span>
+      <span class="pill2 ${ack ? "c-green" : "c-amber"}"><i></i>${ack ? "Acknowledged" : "Waiting for acknowledgement"}</span></button>`;
+  }).join("");
+  const ev = [...all].sort((a, b) => b.at - a.at).slice(0, 8).map(r => {
+    const [oc, ol] = keyOutcome(r), col = {green: "#12b76a", red: "#d92d20", amber: "#f79009", blue: "#2e90fa", violet: "#7a5af8"}[oc] || "#98a2b3";
+    return `<button class="evt" data-open="${esc(base(r.ticket.thread_id))}"><i style="background:${col}"></i><span class="grow"><b>${esc(personName(r))}</b> · ${esc(ol)}${r.ticket.booking.ticket_id ? ` <span class="small mono">${esc(r.ticket.booking.ticket_id)}</span>` : ""}</span><span class="when">${agoTxt(r.at)}</span></button>`;
+  }).join("");
+  $("#p-overview").innerHTML = `<div class="pwrap">
+    <div class="ph"><div><h2>Overview</h2><p>${esc(DEALER)} · what Pitwall AI handled and what needs your team.</p></div></div>
+    <div class="kpi-row">
+      ${kc("Conversations", it.length, "")}
+      ${kc("Handled by AI", ai, pct, "green")}
+      ${kc("Needs attention", need, need ? "escalated or unclear" : "nothing waiting", need ? "amber" : "")}
+      ${kc("Open escalations", openEsc, `${escs.length} escalated in total`, openEsc ? "red" : "")}
+      ${kc("Bookings confirmed", booked, "slots held in the calendar")}
+      ${kc("Avg processing time", secs(avgLat), "per message")}
+    </div>
+    <div class="two">
+      <div class="card2"><h3>Escalations<small>${openEsc} waiting</small></h3>${erows || `<div class="emptyp">No escalations. Nothing needs a manager right now.</div>`}</div>
+      <div class="card2"><h3>Recent activity</h3>${ev || `<div class="emptyp">No activity yet.</div>`}</div>
+    </div></div>`;
 }
 
 /* ---------- sending ---------- */
 function toast(msg) { const el = $("#toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2600); }
 async function handover(id) {
   const r = await fetch(`/api/tickets/${encodeURIComponent(id)}/handover`, {method: "POST"});
-  if (r.ok) { toast("You've taken over this conversation"); S.lastSig = ""; load(); }
+  if (r.ok) { toast("Acknowledged. You've taken over this conversation"); S.lastSig = ""; load(); }
 }
 function copy(t) { navigator.clipboard?.writeText(JSON.stringify(t, null, 2)); toast("Ticket JSON copied"); }
 const pad = n => String(n).padStart(2, "0");
 function isoIST(d) { const x = new Date(d.getTime() + 330 * 60000); return `${x.getUTCFullYear()}-${pad(x.getUTCMonth() + 1)}-${pad(x.getUTCDate())}T${pad(x.getUTCHours())}:${pad(x.getUTCMinutes())}:00+05:30`; }
 function demoNow() { const ist = new Date(Date.now() + 330 * 60000); return new Date(`${DEMO_DAY}T${pad(ist.getUTCHours())}:${pad(ist.getUTCMinutes())}:00+05:30`); }
-async function process(thread, btn) {
-  if (S.busy) return false;
-  S.busy = true; S.pending = thread.thread_id;
-  const label = btn ? btn.innerHTML : "", t0 = performance.now();
-  const tick = btn && setInterval(() => { btn.innerHTML = `<span class="spin"></span>${((performance.now() - t0) / 1000).toFixed(0)}s`; }, 250);
-  if (btn) btn.disabled = true;
-  if (S.items.some(r => base(r.ticket.thread_id) === base(thread.thread_id))) renderConvo();
-  try {
-    const r = await fetch("/process", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(thread)});
-    const t = await r.json();
-    if (!r.ok) throw new Error(t.detail || r.status);
-    S.sel = t.thread_id; S.tab = "all"; S.lastSig = ""; S.pending = null;
-    closeAll(); await load();
-    toast(`Pitwall AI answered in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
-    return true;
-  } catch (e) { S.pending = null; toast("Couldn't process: " + e.message); renderConvo(); return false; }
-  finally { S.busy = false; S.pending = null; if (btn) { clearInterval(tick); btn.disabled = false; btn.innerHTML = label; } }
+/* ---------- the customer's side: a messenger, separate from the support desk ---------- */
+const clockNow = () => new Date().toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit", hour12: false});
+function widgetConv() { return W.base ? S.items.find(r => base(r.ticket.thread_id) === W.base) || null : null; }
+function aiReplies(b) {  // every reply the AI gave in this conversation, across its versions
+  const set = new Set();
+  for (const v of S.all) if (v.trace.reply && base(v.ticket.thread_id) === b) set.add(v.trace.reply);
+  return set;
 }
-let chan = "whatsapp";
-function openNew(prefill) {
-  $("#newVeil").classList.add("open");
-  $("#who").innerHTML = PEOPLE.map((p, i) => `<option value="${i}">${esc(p.name)} · ${esc(p.cars)}${p.note ? " (" + esc(p.note) + ")" : ""}</option>`).join("") + `<option value="new">Someone not in the records</option>`;
-  $("#sugg").innerHTML = SUGGEST.map(s => `<button class="sg" data-fill="${esc(s)}">${esc(s)}</button>`).join("");
-  $("#today").textContent = "Dates are read as if today is " + new Date(DEMO_DAY + "T12:00:00+05:30").toLocaleDateString("en-IN", {weekday: "long", day: "numeric", month: "long", year: "numeric"});
-  if (prefill) $("#msg").value = prefill;
-  setTimeout(() => $("#msg").focus(), 30);
-  loadSamples();
+function widgetName(r) { return r ? personName(r) : (W.who === "new" ? "a new customer" : PEOPLE[W.who].name); }
+
+function openWidget(b, opts = {}) {
+  const nb = b || null;
+  if (W.busy && nb !== W.base) { toast("Wait for the reply to this message first"); W.open = true; renderWidget(); return; }
+  if (!opts.keep && (nb !== W.base || nb === null)) { W.local = []; W.saved = false; W.newPhone = null; }
+  W.base = nb; W.open = true;
+  renderWidget();
+  const inp = $("#wIn"); if (inp) inp.focus();
 }
-async function sendNew() {
-  const text = $("#msg").value.trim();
-  if (!text) { toast("Type the customer's message first"); return; }
-  const w = $("#who").value, p = w === "new" ? {phone: "+9199" + String(Math.floor(1e7 + Math.random() * 9e7))} : PEOPLE[+w];
-  const now = demoNow(), ts = new Date(now.getTime() - 60000);
-  const thread = {thread_id: "WEB-" + Date.now().toString(36).toUpperCase(), dealership: DEALER, now: isoIST(now),
-    messages: [{id: "m1", channel: chan, sender: "customer", phone: p.phone, ts: isoIST(ts), type: "text", text}]};
-  if (await process(thread, $("#sendNew"))) $("#msg").value = "";
+function closeWidget() { W.open = false; renderWidget(); }
+
+function renderWidget() {
+  const el = $("#widget"), launcher = $("#launcher");
+  el.classList.toggle("open", W.open);
+  launcher.style.display = W.open ? "none" : "";
+  if (!W.open) return;
+  const prev = $("#wIn"), keepV = prev ? prev.value : "", keepF = !!prev && document.activeElement === prev, keepC = prev ? prev.selectionStart : 0;
+  const r = widgetConv(), name = widgetName(r);
+  let body = `<div class="disc">You're chatting with Sharma Motors' <b>AI assistant</b>. It can book a service and check your car's status, bills and insurance. A person can take over anytime.</div>`;
+  let lastDay = "";
+  const day = d => { const k = fmtDay(d); if (k === lastDay) return ""; lastDay = k; return `<div class="wday">${k}</div>`; };
+  if (r) {
+    const ai = aiReplies(base(r.ticket.thread_id));
+    for (const m of [...r.thread.messages].sort((a, b) => a.ts.localeCompare(b.ts))) {
+      const d = new Date(m.ts);
+      body += day(d);
+      if (m.sender === "customer") {
+        const pre = m.type === "voice_note_transcript" ? "🎤 " : m.type === "forwarded" ? "↪ " : "";
+        body += `<div class="wm me">${pre}${esc(m.text)}<span class="t">${fmtTime(d)} <span class="tick">✓✓</span></span></div>`;
+      } else {
+        const isAI = ai.has(m.text);
+        body += `<div class="wm them"><span class="lbl ${isAI ? "" : "staff"}">${isAI ? "AI assistant" : "Service desk"}</span>${esc(m.text)}<span class="t">${fmtTime(d)}</span></div>`;
+      }
+    }
+    if (r.trace.reply) { const d = new Date(r.thread.now); body += day(d) + `<div class="wm them"><span class="lbl">AI assistant</span>${esc(r.trace.reply)}<span class="t">${fmtTime(d)}</span></div>`; }
+    if (r.handover) body += `<div class="wday">A service advisor joined the chat</div>`;
+  } else if (!W.local.length) {
+    body += `<div class="wsetup"><label>You are<select id="wWho">${PEOPLE.map((p, i) => `<option value="${i}" ${W.who === i ? "selected" : ""}>${esc(p.name)} · ${esc(p.cars)}${p.note ? " (" + esc(p.note) + ")" : ""}</option>`).join("")}<option value="new" ${W.who === "new" ? "selected" : ""}>Someone not in the records</option></select></label>
+      <div style="display:flex;align-items:center;gap:8px">Writing on<div class="seg">${["whatsapp", "sms"].map(c => `<button data-wc="${c}" class="${W.chan === c ? "on" : ""}">${c === "sms" ? "SMS" : "WhatsApp"}</button>`).join("")}</div></div></div>`;
+  }
+  for (const x of W.local) {
+    body += `<div class="wm me ${x.failed ? "failed" : ""}" ${x.failed ? 'title="Tap to send again"' : ""}>${esc(x.text)}<span class="t">${x.failed ? "Not delivered · tap to retry" : x.clock + ' <span class="tick">✓✓</span>'}</span></div>`;
+  }
+  if (W.busy) body += `<div class="wtyping"><i></i><i></i><i></i></div><div class="wtyping-l">Sharma Motors is typing…</div>`;
+  if (!r && !W.local.length && !W.busy) {
+    body += `<div class="wsugg">${SUGGEST.map(x => `<button data-wsend="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
+    body += W.saved
+      ? `<div class="wsaved">${SAMPLES.length ? SAMPLES.map((x, i) => `<button class="srow" data-wi="${i}"><b>${esc(x.thread_id)}</b><span>${esc(x.preview)}</span></button>`).join("") : `<span class="wlink">Loading…</span>`}</div>`
+      : `<button class="wlink" id="wSaved">Or replay a conversation from the test set</button>`;
+  }
+  el.innerHTML = `
+    <div class="persona">${ico("person")}<span class="grow">Customer view · you are <b>${esc(name)}</b></span><button id="wNew">New chat</button></div>
+    <div class="wh"><span class="logo">S</span><div><b>Sharma Motors Service</b><span>AI assistant · replies in seconds</span></div><button class="ib" id="wClose" aria-label="Close">${ico("x")}</button></div>
+    <div class="wbody2" id="wBody">${body}</div>
+    <div class="wfoot"><textarea id="wIn" placeholder="Message" rows="1"></textarea><button class="wsend" id="wSend" aria-label="Send">${ico("send")}</button></div>`;
+  const inp = $("#wIn");
+  inp.value = keepV;
+  if (keepF) { inp.focus(); try { inp.setSelectionRange(keepC, keepC); } catch (e) {} }
+  const wb = $("#wBody"); wb.scrollTop = wb.scrollHeight;
 }
-async function reply(r) {
-  const box = $("#replyBox"), text = box.value.trim();
-  if (!text || S.busy) return;
-  const th = r.thread, sortedMsgs = [...th.messages].sort((a, b) => a.ts.localeCompare(b.ts)), last = sortedMsgs.slice(-1)[0];
+
+/* Delivered at once: the message lands, the business side shows typing, the reply arrives. */
+function wSend(chip) {
+  const inp = $("#wIn"), text = String(chip ?? (inp ? inp.value : "")).trim();
+  if (!text) return;
+  if (chip == null && inp) inp.value = "";
+  W.local.push({text, clock: clockNow(), sent: false, failed: false});
+  renderWidget();
+  if (W.base && S.sel && base(S.sel) === W.base) renderConvo();
+  flush();
+}
+function buildThread(texts) {
+  const r = widgetConv();
+  if (!r) {  // a new conversation, dated on the demo day at the current clock time
+    const p = W.who === "new" ? {phone: W.newPhone || (W.newPhone = "+9199" + String(Math.floor(1e7 + Math.random() * 9e7)))} : PEOPLE[W.who];
+    const now = demoNow();
+    return {thread_id: "WEB-" + Date.now().toString(36).toUpperCase(), dealership: DEALER, now: isoIST(now),
+      messages: texts.map((text, i) => ({id: "m" + (i + 1), channel: W.chan, sender: "customer", phone: p.phone,
+        ts: isoIST(new Date(now.getTime() - (texts.length - i) * 60000)), type: "text", text}))};
+  }
+  // a follow-up: the whole conversation so far, the AI's last reply as the desk's message, then the new texts
+  const th = r.thread, sortedM = [...th.messages].sort((a, b) => a.ts.localeCompare(b.ts)), last = sortedM.slice(-1)[0];
   const lastC = custMsgs(r).slice(-1)[0] || last;
   const prior = [...th.messages];
   if (r.trace.reply) prior.push({id: "m" + (prior.length + 1), channel: lastC.channel, sender: "dealer", phone: lastC.phone, ts: th.now, type: "text", text: r.trace.reply});
-  const when = new Date(Math.max(new Date(th.now).getTime(), new Date(last.ts).getTime()) + 2 * 60000);
+  const start = Math.max(new Date(th.now).getTime(), new Date(last.ts).getTime()) + 2 * 60000;
+  const added = texts.map((text, i) => ({id: "m" + (prior.length + i + 1), channel: lastC.channel, sender: "customer", phone: lastC.phone,
+    ts: isoIST(new Date(start + i * 60000)), type: "text", text}));
   const n = parseInt(String(r.ticket.thread_id).split("~")[1] || "1") + 1;
-  const thread = {...th, thread_id: `${base(r.ticket.thread_id)}~${n}`, now: isoIST(new Date(when.getTime() + 60000)),
-    messages: [...prior, {id: "m" + (prior.length + 1), channel: lastC.channel, sender: "customer", phone: lastC.phone, ts: isoIST(when), type: "text", text}]};
-  box.value = "";
-  if (!(await process(thread, $("#replyBtn")))) { const b = $("#replyBox"); if (b) b.value = text; }
+  return {...th, thread_id: `${base(r.ticket.thread_id)}~${n}`, now: isoIST(new Date(start + texts.length * 60000)), messages: [...prior, ...added]};
 }
+async function flush() {
+  if (W.busy) return;
+  const batch = W.local.filter(x => !x.sent && !x.failed);
+  if (!batch.length) return;
+  batch.forEach(x => { x.sent = true; });  // a customer who double-texts gets both read together
+  W.busy = true;
+  renderWidget();
+  if (W.base && S.sel && base(S.sel) === W.base) renderConvo();
+  const thread = buildThread(batch.map(x => x.text));
+  try {
+    const res = await fetch("/process", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(thread)});
+    const t = await res.json();
+    if (!res.ok) throw new Error(t.detail || res.status);
+    W.base = base(t.thread_id);
+    W.local = W.local.filter(x => !batch.includes(x));
+    S.sel = t.thread_id; S.tab = "all"; S.lastSig = "";
+    W.busy = false;
+    await load();
+  } catch (e) {
+    batch.forEach(x => { x.failed = true; x.sent = false; });
+    W.busy = false;
+    toast("Message not delivered: " + e.message);
+  }
+  renderWidget();
+  if (W.local.some(x => !x.sent && !x.failed)) flush();
+}
+
 let SAMPLES = [];
 async function loadSamples() {
   if (!SAMPLES.length) SAMPLES = (await fetch("/api/samples").then(r => r.json())).items;
-  $("#samples").innerHTML = SAMPLES.map((s, i) => `<button class="srow" data-i="${i}"><b>${esc(s.thread_id)}</b><span>${esc(s.preview)}</span></button>`).join("");
+  renderWidget();
 }
-function closeAll() { document.querySelectorAll(".veil").forEach(v => v.classList.remove("open")); }
+async function runSample(i) {
+  if (W.busy) return;
+  const th = SAMPLES[i].thread;
+  W.base = null; W.saved = false; W.busy = true;
+  W.local = th.messages.filter(m => m.sender === "customer").map(m => ({text: m.text, clock: fmtTime(new Date(m.ts)), sent: true, failed: false}));
+  renderWidget();
+  try {
+    const res = await fetch("/process", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(th)});
+    const t = await res.json();
+    if (!res.ok) throw new Error(t.detail || res.status);
+    W.base = base(t.thread_id); W.local = [];
+    S.sel = t.thread_id; S.tab = "all"; S.lastSig = "";
+    W.busy = false;
+    await load();
+  } catch (e) { W.busy = false; W.local = []; toast("Couldn't replay: " + e.message); }
+  renderWidget();
+}
+
 function move(d) {
   const list = sorted(), i = list.findIndex(r => r.ticket.thread_id === S.sel);
   const n = list[Math.max(0, Math.min(list.length - 1, i + d))];
@@ -694,31 +1271,78 @@ function move(d) {
 document.addEventListener("click", e => {
   const qi = e.target.closest(".qi"); if (qi) { S.sel = qi.dataset.id; render(); return; }
   const tb = e.target.closest(".tab"); if (tb) { S.tab = tb.dataset.tab; render(); return; }
-  const sr = e.target.closest(".srow"); if (sr) { process(SAMPLES[+sr.dataset.i].thread, null); return; }
-  const fill = e.target.closest("[data-fill]"); if (fill) { $("#msg").value = fill.dataset.fill; $("#msg").focus(); return; }
-  const sg = e.target.closest("[data-s]"); if (sg) { openNew(sg.dataset.s); return; }
-  const cb = e.target.closest("#chan button"); if (cb) { chan = cb.dataset.c; document.querySelectorAll("#chan button").forEach(b => b.classList.toggle("on", b === cb)); return; }
-  if (e.target.id === "runPaste") { try { process(JSON.parse($("#pasteBox").value), e.target); } catch { toast("That isn't valid thread JSON"); } return; }
-  if (e.target.classList.contains("veil")) closeAll();
+  const sg = e.target.closest("[data-s]"); if (sg) { openWidget(null); wSend(sg.dataset.s); return; }
+  const op = e.target.closest("[data-open]"); if (op) { openConv(op.dataset.open); return; }
+  const tf = e.target.closest("[data-tf]"); if (tf) { S.tf = tf.dataset.tf; renderTickets(); return; }
+  const tv = e.target.closest("[data-tview]"); if (tv) { S.tview = tv.dataset.tview; localStorage.setItem("pitwall.tview", S.tview); renderTickets(); return; }
+  if (!e.target.closest("#widget")) return;
+  if (e.target.closest("#wClose")) { closeWidget(); return; }
+  if (e.target.closest("#wNew")) { if (W.busy) { toast("Wait for the reply to this message first"); return; } openWidget(null); return; }
+  if (e.target.closest("#wSend")) { wSend(); return; }
+  const ws = e.target.closest("[data-wsend]"); if (ws) { wSend(ws.dataset.wsend); return; }
+  const wc = e.target.closest("[data-wc]"); if (wc) { W.chan = wc.dataset.wc; renderWidget(); return; }
+  if (e.target.closest("#wSaved")) { W.saved = true; renderWidget(); loadSamples(); return; }
+  const wi = e.target.closest("[data-wi]"); if (wi) { runSample(+wi.dataset.wi); return; }
+  if (e.target.closest(".wm.failed")) { W.local.forEach(x => { x.failed = false; }); renderWidget(); flush(); }
 });
-$("#newBtn").onclick = () => openNew();
-$("#sendNew").onclick = sendNew;
-$("#msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendNew(); } });
+document.addEventListener("change", e => {
+  if (e.target.id === "wWho") { W.who = e.target.value === "new" ? "new" : +e.target.value; W.newPhone = null; renderWidget(); }
+});
+$("#newBtn").onclick = () => openWidget(null);
+$("#launcher").onclick = () => openWidget(W.base, {keep: true});
 $("#q").addEventListener("input", e => { S.q = e.target.value; render(); });
 document.addEventListener("keydown", e => {
+  if (e.target.id === "wIn" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); wSend(); return; }
   if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) { if (e.key === "Escape") e.target.blur(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const r = S.items.find(x => x.ticket.thread_id === S.sel);
-  if (e.key === "Escape") closeAll();
-  else if (e.key === "j" || e.key === "ArrowDown") { move(1); e.preventDefault(); }
-  else if (e.key === "k" || e.key === "ArrowUp") { move(-1); e.preventDefault(); }
+  if (e.key === "Escape") closeWidget();
+  else if (S.page === "inbox" && (e.key === "j" || e.key === "ArrowDown")) { move(1); e.preventDefault(); }
+  else if (S.page === "inbox" && (e.key === "k" || e.key === "ArrowUp")) { move(-1); e.preventDefault(); }
   else if (e.key === "h" && r && !r.handover) handover(r.ticket.thread_id);
   else if (e.key === "c" && r) copy(r.ticket);
-  else if (e.key === "n") { openNew(); e.preventDefault(); }
+  else if (e.key === "n") { openWidget(null); e.preventDefault(); }
   else if (e.key === "/") { $("#q").focus(); e.preventDefault(); }
+  else if (e.key === "i" && S.page === "inbox") toggleSide();
 });
-load(); setInterval(load, 4000);
-if (location.hash === "#new") openNew();
+window.addEventListener("hashchange", route);
+route();
+document.addEventListener("dragstart", e => {
+  const c = e.target.closest && e.target.closest("[data-drag]"); if (!c) return;
+  S.dragging = c.dataset.drag;
+  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", S.dragging);
+  requestAnimationFrame(() => c.classList.add("dragging"));
+});
+document.addEventListener("dragend", () => {
+  S.dragging = null;
+  document.querySelectorAll(".kcard.dragging, .kcol.over").forEach(x => x.classList.remove("dragging", "over"));
+});
+document.addEventListener("dragover", e => {
+  const col = S.dragging && e.target.closest && e.target.closest(".kcol"); if (!col) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = "move";
+  document.querySelectorAll(".kcol.over").forEach(x => x !== col && x.classList.remove("over"));
+  col.classList.add("over");
+});
+document.addEventListener("drop", e => {
+  const col = S.dragging && e.target.closest && e.target.closest(".kcol"); if (!col) return;
+  e.preventDefault();
+  const id = S.dragging; S.dragging = null;
+  col.classList.remove("over");
+  moveLane(id, col.dataset.lane);
+});
+document.addEventListener("keydown", e => {  // a focused card moves one column left or right
+  const c = document.activeElement && document.activeElement.closest && document.activeElement.closest(".kcard");
+  if (!c || !["ArrowLeft", "ArrowRight", "Enter"].includes(e.key)) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.key === "Enter") { openConv(c.dataset.open); return; }
+  const r = S.items.find(x => x.ticket.thread_id === c.dataset.drag); if (!r) return;
+  const i = LANES.findIndex(l => l.k === laneOf(r)) + (e.key === "ArrowRight" ? 1 : -1);
+  if (i < 0 || i >= LANES.length) return;
+  moveLane(r.ticket.thread_id, LANES[i].k).then(() => document.querySelector(`.kcard[data-drag="${CSS.escape(r.ticket.thread_id)}"]`)?.focus());
+}, true);
+load().then(route); setInterval(load, 4000);
+renderWidget();
+if (location.hash === "#new") openWidget(null);
 </script>
 </body>
 </html>

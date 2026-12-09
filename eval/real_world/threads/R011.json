@@ -1,0 +1,52 @@
+{
+  "thread_id": "R011",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-16T10:25:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918733548202",
+      "ts": "2027-01-13T12:00:00+05:30",
+      "type": "text",
+      "text": "Dear Ma'am, pickup for periodic service of your Maruti Baleno KA19TB8726 is confirmed for Fri 15-Jan, 9-10 AM. - Sharma Motors Service"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918733548202",
+      "ts": "2027-01-15T09:40:00+05:30",
+      "type": "text",
+      "text": "Ready hoon, driver kitne baje aayega?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918733548202",
+      "ts": "2027-01-15T10:35:00+05:30",
+      "type": "text",
+      "text": "10:30 ho gaye. koi nahi aaya"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918733548202",
+      "ts": "2027-01-15T11:50:00+05:30",
+      "type": "text",
+      "text": "service number pe 3 baar call kiya, koi uthata hi nahi. office ke liye late ho gayi 🙄"
+    },
+    {
+      "id": "m5",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+917905085823",
+      "ts": "2027-01-16T10:18:00+05:30",
+      "type": "text",
+      "text": "Lakshmi here, Baleno KA19TB8726. Kal na driver aaya na koi call. Monday dopahar 2 baje pickup rakh do, isi address pe. Is baar pakka bhejna please, warna kahin aur karwa lungi"
+    }
+  ]
+}

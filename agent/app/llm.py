@@ -1,12 +1,13 @@
 """Provider-agnostic chat client (OpenAI-compatible) with rate-limit handling.
 
-- A sliding-window limiter keeps us under the provider's requests/min and tokens/min,
-  so we usually wait a little instead of getting a 429.
-- On 429 we honour Retry-After and back off. If the wait would not fit, or the endpoint
-  fails for any other reason (auth, billing, 5xx, timeout, bad JSON), we move to the next
-  endpoint in LLM_CHAIN (e.g. a second free model, then a paid one). Each endpoint gets a
-  share of the remaining time so the later ones can still answer. If every endpoint fails,
-  the pipeline falls back to rules.
+- A sliding-window limiter per model keeps us under its requests/min and tokens/min (counting
+  the tokens each reply really used), so we usually wait a little instead of getting a 429.
+- Each thread goes to the model in LLM_CHAIN that can answer soonest, preferring an earlier
+  (more accurate) one when it is free within PREFER_EARLIER_S of that.
+- On 429 we honour Retry-After and back off. If the wait would not fit, or the model fails
+  for any other reason (auth, billing, 5xx, timeout, bad JSON), we pick again among the
+  others. Each model gets a share of the remaining time so the others can still answer.
+  If every model fails, the pipeline falls back to rules.
 - Parameters a provider rejects (temperature on reasoning models, reasoning_effort on
   others, response_format on some free models) are dropped once and remembered.
 """
@@ -26,7 +27,9 @@ class LLMError(Exception):
 
 
 class RateLimited(LLMError):
-    pass
+    def __init__(self, msg, wait=None):
+        super().__init__(msg)
+        self.wait = wait  # seconds until this model should have capacity again, if known
 
 
 class Unusable(LLMError):
@@ -64,33 +67,51 @@ class SlidingLimiter:
 
     def __init__(self, rpm: int, tpm: int):
         self.rpm, self.tpm = rpm, tpm
-        self.events = deque()  # (timestamp, tokens)
+        self.events = deque()  # [timestamp, tokens]; tokens are corrected to actual usage after the reply
         self.lock = asyncio.Lock()
 
     def _prune(self, now):
         while self.events and now - self.events[0][0] >= 60:
             self.events.popleft()
 
-    async def acquire(self, tokens: int, deadline: float, max_wait: float | None = None):
-        """Wait for capacity. With max_wait, refuse (RateLimited) rather than wait longer than that,
-        so the caller can move to another model instead of queueing."""
+    @staticmethod
+    def settle(ev, tokens: int):
+        """Replace the estimate with what the request really used (0 if the provider refused it)."""
+        if ev is not None:
+            ev[1] = max(0, int(tokens))
+
+    def _wait(self, now, tokens) -> float:
+        """Seconds until a request of this size fits: until enough old requests leave the window."""
+        self._prune(now)
+        n, used = len(self.events), sum(t for _, t in self.events)
+        if (not self.rpm or n < self.rpm) and (not self.tpm or used + tokens <= self.tpm or not n):
+            return 0.0
+        for k, (ts, t) in enumerate(self.events, 1):  # oldest first
+            n, used = n - 1, used - t
+            if (not self.rpm or n < self.rpm) and (not self.tpm or used + tokens <= self.tpm or not n):
+                return 60 - (now - ts) + 0.05
+        return 60.05
+
+    def wait_estimate(self, tokens: int) -> float:
+        """Seconds until a request of this size would fit (0 if it fits now)."""
         if not self.rpm and not self.tpm:
-            return
+            return 0.0
+        return self._wait(time.monotonic(), tokens)
+
+    async def acquire(self, tokens: int, deadline: float):
+        """Wait for capacity, or raise RateLimited if there is none before the deadline."""
+        if not self.rpm and not self.tpm:
+            return None
         async with self.lock:
             while True:
                 now = time.monotonic()
-                self._prune(now)
-                used = sum(t for _, t in self.events)
-                ok_r = not self.rpm or len(self.events) < self.rpm
-                ok_t = not self.tpm or used + tokens <= self.tpm or not self.events
-                if ok_r and ok_t:
-                    self.events.append((now, tokens))
-                    return
-                wait = 60 - (now - self.events[0][0]) + 0.05
+                wait = self._wait(now, tokens)
+                if wait <= 0:
+                    ev = [now, tokens]
+                    self.events.append(ev)
+                    return ev
                 if now + wait > deadline:
-                    raise RateLimited("client-side limiter: no capacity before deadline")
-                if max_wait is not None and wait > max_wait:
-                    raise RateLimited(f"client-side limiter: {wait:.0f}s until capacity")
+                    raise RateLimited(f"client-side limiter: {wait:.0f}s until capacity, past the deadline", wait)
                 await asyncio.sleep(wait)
 
 
@@ -143,6 +164,7 @@ class LLMClient:
         self.limiters = {ep.label: SlidingLimiter(ep.rpm, ep.tpm) for ep in self.endpoints}
         self.dropped = {ep.label: set() for ep in self.endpoints}
         self.cooldown = {}  # label -> monotonic time until which the endpoint is skipped
+        self.busy_until = {}  # label -> monotonic time a 429 told us to come back
         self.sem = asyncio.Semaphore(max(1, s.max_concurrency))
         self.stats = {"calls": 0, "rate_limited": 0, "errors": 0, "fallback_used": 0,
                       "chain": [ep.label for ep in self.endpoints], "answered_by": {}}
@@ -161,39 +183,70 @@ class LLMClient:
         return body
 
     async def complete_json(self, system: str, user: str, usage: Usage, deadline: float) -> dict:
+        """Ask the model that can answer soonest, preferring an earlier (more accurate) model in the
+        chain when it is free within PREFER_EARLIER_S of that. If it fails, pick again among the
+        rest. A model that refused auth/billing is skipped for COOLDOWN_S unless nothing else is left."""
         last = None
-        n = len(self.endpoints)
-        for i, ep in enumerate(self.endpoints):
+        est = (len(system) + len(user)) // 4 + 700
+        hard_failed, rounds = set(), 0
+        while rounds < 8:
+            rounds += 1
             now = time.monotonic()
             left = deadline - now
             if left < 4:
                 break
-            # The last endpoint may use all the time left. Earlier ones get just over half of it
-            # (at least 20 s), so a hung or rate-limited provider still leaves room for the next.
-            share = left if i == n - 1 else max(min(left, 20.0), left * 0.55)
-            if i < n - 1 and self.cooldown.get(ep.label, 0) > now:
-                continue  # refused auth/billing a moment ago: skip it for a while, keep the last one
+            open_ = [(i, ep) for i, ep in enumerate(self.endpoints) if ep.label not in hard_failed]
+            warm = [(i, ep) for i, ep in open_ if self.cooldown.get(ep.label, 0) <= now]
+            # only models that free up in time to answer within this thread's budget
+            cands = [c for c in ((i, ep, self._ready_in(ep, est)) for i, ep in (warm or open_)) if c[2] <= left - 8]
+            if not cands:
+                break
+            soonest = min(w for _, _, w in cands)
+            i, ep, wait = next(c for c in cands if c[2] <= soonest + self.PREFER_EARLIER_S)
+            others = len(cands) > 1
+            # with other models still to try, keep just under half the time for them
+            share = wait + max(min(left - wait, 20.0), (left - wait) * 0.55) if others else left
+            hold = self.busy_until.get(ep.label, 0) - time.monotonic()
+            if hold > 0:  # a 429 told us when to come back (the rate window waits for itself)
+                await asyncio.sleep(hold)
             try:
-                out = await self._complete(ep, system, user, usage, min(deadline, now + share), spill=i < n - 1)
+                out = await self._complete(ep, system, user, usage, min(deadline, now + share))
             except LLMError as e:
-                last = e
-                if isinstance(e, Unusable):
-                    self.cooldown[ep.label] = time.monotonic() + self.COOLDOWN_S
-                usage.attempts.append({"model": ep.label, "status": f"failover: {str(e)[:120]}", "ms": 0})
+                last = self._failed(ep, e, usage)
+                if isinstance(e, RateLimited) and e.wait is not None:
+                    self.busy_until[ep.label] = time.monotonic() + e.wait
+                else:
+                    hard_failed.add(ep.label)  # not a rate limit: do not come back to it in this thread
                 continue
-            usage.answered_by = ep.label
-            self.stats["answered_by"][ep.label] = self.stats["answered_by"].get(ep.label, 0) + 1
-            if i:
-                self.stats["fallback_used"] += 1
-            return out
+            return self._answered(ep, usage, out)
         raise last or LLMError("no LLM endpoint could answer in time")
 
-    # With another model after this one, never wait longer than this for capacity: move on.
-    SPILL_WAIT_S = 2.0
+    def _ready_in(self, ep, tokens):
+        """Seconds until this model should accept a request: its own rate window, or a 429's Retry-After."""
+        return max(0.0, self.limiters[ep.label].wait_estimate(tokens), self.busy_until.get(ep.label, 0) - time.monotonic())
+
+    def _failed(self, ep, e, usage):
+        if isinstance(e, Unusable):
+            self.cooldown[ep.label] = time.monotonic() + self.COOLDOWN_S
+        usage.attempts.append({"model": ep.label, "status": f"failover: {str(e)[:120]}", "ms": 0})
+        return e
+
+    def _answered(self, ep, usage, out):
+        usage.answered_by = ep.label
+        self.stats["answered_by"][ep.label] = self.stats["answered_by"].get(ep.label, 0) + 1
+        if ep is not self.endpoints[0]:
+            self.stats["fallback_used"] += 1
+        return out
+
     # After a 401/402/403 (bad key, billing), skip that model for this long before trying again.
     COOLDOWN_S = 300.0
+    # Wait for an earlier model in the chain if it frees up within this many seconds of the soonest
+    # one: the chain is ordered by measured accuracy, so a short wait buys a better answer.
+    PREFER_EARLIER_S = 40.0
+    # A 429 asking us to wait longer than this is handed back to the model choice instead of slept out.
+    SHORT_429_WAIT_S = 2.0
 
-    async def _complete(self, ep, system, user, usage: Usage, deadline: float, spill: bool = False) -> dict:
+    async def _complete(self, ep, system, user, usage: Usage, deadline: float) -> dict:
         model = ep.label
         url = ep.base_url + "/chat/completions"
         headers = {"Content-Type": "application/json"}
@@ -202,12 +255,15 @@ class LLMClient:
         est_tokens = (len(system) + len(user)) // 4 + 700  # ~4 chars/token, plus the answer
         transient = rl = 0
         json_retry = False
+        ev = None  # this request's entry in the rate window
+        limiter = self.limiters[ep.label]
         while True:
             remaining = deadline - time.monotonic()
             if remaining < 4:
                 raise LLMError("thread time budget exhausted before LLM answered")
             body = self._body(ep, system, user)
-            await self.limiters[ep.label].acquire(est_tokens, deadline, self.SPILL_WAIT_S if spill else None)
+            if ev is None:  # a retry after a 5xx or timeout reuses the entry; nothing new was used
+                ev = await limiter.acquire(est_tokens, deadline)
             t0 = time.monotonic()
             try:
                 async with self.sem:
@@ -233,7 +289,11 @@ class LLMClient:
                 except ValueError:
                     data = {}
                 self.stats["calls"] += 1
-                usage.add(data.get("usage") or {} if isinstance(data, dict) else {})
+                u = (data.get("usage") or {}) if isinstance(data, dict) else {}
+                usage.add(u)
+                if u.get("total_tokens") or u.get("prompt_tokens"):
+                    limiter.settle(ev, u.get("total_tokens") or (u.get("prompt_tokens") or 0) + (u.get("completion_tokens") or 0))
+                ev = None  # tokens were spent: another attempt needs its own entry
                 if not isinstance(data, dict) or data.get("error") or not data.get("choices"):
                     # e.g. OpenRouter reports upstream errors inside a 200 body
                     transient += 1
@@ -262,12 +322,15 @@ class LLMClient:
                 raise LLMError(f"HTTP 400: {msg[:300]}")
 
             if r.status_code == 429:
+                limiter.settle(ev, 0)  # refused, so it used nothing
+                ev = None
                 rl += 1
                 usage.rate_limited += 1
                 self.stats["rate_limited"] += 1
                 wait = _retry_after(r) or min(2 ** rl, 20)
-                if rl > 4 or time.monotonic() + wait > deadline - 6 or (spill and wait > self.SPILL_WAIT_S):
-                    raise RateLimited(f"429 from {model}")
+                # A longer wait goes back to complete_json, which may find a model that is free now.
+                if rl > 4 or wait > self.SHORT_429_WAIT_S or time.monotonic() + wait > deadline - 6:
+                    raise RateLimited(f"429 from {model}, retry in {wait:.0f}s", wait)
                 await asyncio.sleep(wait)
                 continue
 

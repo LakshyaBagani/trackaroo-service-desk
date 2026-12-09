@@ -1,0 +1,43 @@
+{
+  "thread_id": "R004",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-15T13:10:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+919741200583",
+      "ts": "2027-01-11T12:40:00+05:30",
+      "type": "text",
+      "text": "Hi this is Prakash, Verna AP28 SK 4647. Writing from office no. Invoice from 5 Dec service has labour 1,450 charged twice + intercooler cleaning 390 that I never asked for. Pls check."
+    },
+    {
+      "id": "m2",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+919741200583",
+      "ts": "2027-01-11T15:10:00+05:30",
+      "type": "text",
+      "text": "Dear Sir, we have verified. Excess Rs 1,840 will be refunded within 2 working days. - Sharma Motors Service"
+    },
+    {
+      "id": "m3",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+919741200583",
+      "ts": "2027-01-14T10:02:00+05:30",
+      "type": "text",
+      "text": "Sir 3 working days ho gaye, refund nahi aaya"
+    },
+    {
+      "id": "m4",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+919741200583",
+      "ts": "2027-01-15T13:02:00+05:30",
+      "type": "text",
+      "text": "supervisor ne bhi kal tak bola tha. ye teesra reminder hai. refund kab aayega aur kis mode mein? UPI pe chahiye isi number pe"
+    }
+  ]
+}

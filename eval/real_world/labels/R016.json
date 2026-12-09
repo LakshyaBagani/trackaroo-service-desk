@@ -1,0 +1,37 @@
+{
+  "thread_id": "R016",
+  "expected": {
+    "customer_id": "C0203",
+    "intent": "complaint",
+    "vehicle": {
+      "model": "Maruti Brezza",
+      "reg_number": "KA53MG5288"
+    },
+    "issue_category": "body_paint",
+    "urgency": "high",
+    "mood": "angry",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": true,
+      "reason": "legal_threat"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hindi",
+    "dealer_replies",
+    "insurance_repair",
+    "billing_dispute"
+  ],
+  "notes": "Job J42951 ready_for_delivery, pending 23,400 matches DB. Bumper gap + paint shade mismatch after accident repair = body_paint (car fault, so not 'none'). Consumer commission + police complaint = legal_threat -> angry, high."
+}

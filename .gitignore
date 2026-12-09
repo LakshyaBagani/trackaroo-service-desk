@@ -7,3 +7,5 @@ node_modules/
 .arena/
 .shared-context/
 eval/_partial_terra_unlabelled/
+eval/outputs_unlabelled/
+eval/outputs_real/

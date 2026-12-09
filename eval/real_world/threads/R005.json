@@ -1,0 +1,43 @@
+{
+  "thread_id": "R005",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-14T21:05:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919470497623",
+      "ts": "2027-01-14T17:30:00+05:30",
+      "type": "text",
+      "text": "Punch ka AC phir se garam hawa de raha hai 😤 14 Dec ko service ke saath gas top up karwaya tha"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919470497623",
+      "ts": "2027-01-14T17:31:00+05:30",
+      "type": "text",
+      "text": "10-12 din theek chala, phir ssss ki awaaz aur cooling khatam"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919470497623",
+      "ts": "2027-01-14T17:50:00+05:30",
+      "type": "text",
+      "text": "Sir, sounds like a leak. Please bring the car for a leak test. Saturday morning is full, Saturday afternoon or Monday available."
+    },
+    {
+      "id": "m4",
+      "channel": "sms",
+      "sender": "customer",
+      "phone": "+917170748985",
+      "ts": "2027-01-14T20:58:00+05:30",
+      "type": "text",
+      "text": "Ashok here, Punch wala, ye mera dusra number hai. Saturday nahi ho payega. agle Tuesday shaam ko laata hoon office ke baad, 6 baje tak. Is baar leak test karke theek karna, sirf gas bhar ke mat bhejna. aur iska charge nahi lagna chahiye"
+    }
+  ]
+}

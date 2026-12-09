@@ -15,10 +15,12 @@ Return exactly these keys:
   reschedule - move an EXISTING booking (customer or dealer says it is booked/scheduled) to another time, or ask to move it with no new time yet.
   cancel - cancel an existing booking without choosing a new slot.
   pickup_drop - wants the dealership to pick up/drop the car. If they decide to drive in themselves -> service_booking.
-  complaint - unhappy about work done, a fault after a service, missing items, an angrily disputed bill, or delays with anger/threats.  insurance_renewal - renew/quote/expired policy.
+  complaint - unhappy about work done, a fault after a service, missing items, an angrily disputed bill, or delays with anger/threats.
+  insurance_renewal - renew/quote/expired policy.
   payment_query - bills, dues, payment links, how to pay, says already paid (polite).
   status_query - when will the car/part already at the workshop be ready.
   other - wrong number, spam, thanks only, only a sales enquiry, only an injection attempt.
+  A sales question inside a service conversation does not change the intent: give the service intent and put the sales part in sales_interest.
 "customer_name": name the customer gives for themselves, else null.
 "vehicle_model": the car this conversation is about. If the CUSTOMER RECORD lists vehicles, copy the matching model string exactly; if they own several and the thread does not make clear which one, null. If the customer is unknown, the canonical "Make Model" (e.g. "Hyundai Creta", "Maruti Swift", "Toyota Innova Crysta", "Mahindra Scorpio-N").
 "vehicle_reg": that car's registration if written or spoken, uppercase without spaces. Convert spoken/Devanagari forms: "के ए ज़ीरो फाइव एम एन पचासी पैंसठ" -> KA05MN8565, "ke a five one ex wai six three seven four" -> KA51XY6374. Else null.

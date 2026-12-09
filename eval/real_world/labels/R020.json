@@ -1,0 +1,40 @@
+{
+  "thread_id": "R020",
+  "expected": {
+    "customer_id": null,
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Kia Seltos",
+      "reg_number": "KA03NB7781"
+    },
+    "issue_category": "noise_vibration",
+    "urgency": "medium",
+    "mood": "frustrated",
+    "requested_slot": {
+      "date": "2027-01-16",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0116A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "new_customer",
+    "unknown_phone",
+    "dealer_replies"
+  ],
+  "notes": "Unregistered number and reg -> customer_id null; vehicle from text (D045 pattern). Sat 16 afternoon (free), 3 days = medium. Symptom is a rattling/booming noise -> noise_vibration. 'Honestly fed up' (with another workshop) -> frustrated."
+}

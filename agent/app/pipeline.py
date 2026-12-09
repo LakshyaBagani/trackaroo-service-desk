@@ -10,6 +10,7 @@ Flow (normally 1 LLM call, 4-6 tool calls):
   6. exactly one create_ticket per thread (deterministic Idempotency-Key)
 """
 import asyncio
+import difflib
 import json
 import re
 import time
@@ -47,7 +48,16 @@ SCHEMA = Draft202012Validator(json.loads((Path(__file__).parent / "ticket.schema
 
 
 def _pick(v, allowed, default):
-    return v if v in allowed else default
+    """The allowed value, tolerating case, spaces and small typos ("serice_booking", "aftnoon", "one")."""
+    if v in allowed:
+        return v
+    if not isinstance(v, str):
+        return default
+    k = re.sub(r"[\s\-]+", "_", v.strip().lower())
+    if k in allowed:
+        return k
+    near = difflib.get_close_matches(k, list(allowed), n=1, cutoff=0.8)
+    return near[0] if near else default
 
 
 def _ws(s):
@@ -72,8 +82,12 @@ def sanitize(raw):
               "customer_name", "summary"):
         v = raw.get(k)
         raw[k] = v.strip() if isinstance(v, str) else None
-    if not isinstance(raw.get("requested_slot"), dict):
-        raw["requested_slot"] = None
+    rs = raw.get("requested_slot")
+    if isinstance(rs, dict):  # tolerate misspelt keys and values: {"date": ..., "wind": "aftnoon"}
+        keys = {(difflib.get_close_matches(str(k).lower(), ["date", "window"], n=1, cutoff=0.6) or [None])[0]: v
+                for k, v in rs.items()}
+        rs = {"date": str(keys.get("date") or "").strip(), "window": _pick(keys.get("window"), WINDOWS, None)}
+    raw["requested_slot"] = rs if isinstance(rs, dict) else None
     return raw
 
 
@@ -119,7 +133,9 @@ class Pipeline:
         deadline = t0 + self.s.budget_s
         trace = {"tools": [], "decisions": [], "llm": None}
         usage = Usage()
-        state = {"ticket_id": None, "ticket_attempted": False, "committed": None, "partial": None}
+        state = {"ticket_id": None, "ticket_attempted": False, "committed": None, "partial": None,
+                 # a follow-up in a conversation a service advisor took over: classify it, but act and reply no more
+                 "held": "~" in str(thread.get("thread_id", "")) and bool(self.store.held(thread["thread_id"]))}
         try:
             # Hard wall-clock stop: whatever happens inside, we answer well before the 120 s limit.
             ticket = await asyncio.wait_for(self._process(thread, deadline, trace, usage, state),
@@ -221,6 +237,16 @@ class Pipeline:
 
         # 5. fields -------------------------------------------------------------------
         intent = _pick(raw.get("intent"), INTENTS, "other")
+        rs = raw.get("requested_slot")
+        if not (isinstance(rs, dict) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(rs.get("date", "")))
+                and rs.get("window") in WINDOWS):
+            rs = None
+        else:
+            rs = {"date": rs["date"], "window": rs["window"]}
+        if intent == "other" and rs and _pick(raw.get("sales_interest"), INTERESTS, "none") != "none":
+            # A sales question inside a service chat is a lead, not the intent: the customer also asked for a slot.
+            D.append("sales question plus a concrete slot: intent other -> service_booking")
+            intent = "service_booking"
         issue = _pick(raw.get("issue_category"), ISSUES, "none")
         if intent in ("status_query", "other"):
             issue = "none"
@@ -249,12 +275,6 @@ class Pipeline:
         if inj_rx and not raw.get("injection"):
             D.append(f"injection backstop matched: {inj_rx[0]!r}")
 
-        rs = raw.get("requested_slot")
-        if not (isinstance(rs, dict) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(rs.get("date", "")))
-                and rs.get("window") in WINDOWS):
-            rs = None
-        else:
-            rs = {"date": rs["date"], "window": rs["window"]}
         if intent in NO_SLOT_INTENTS:
             rs = None
 
@@ -278,10 +298,16 @@ class Pipeline:
         if rs and raw.get("slot_unclear"):
             D.append("model gave a slot but also marked the request unclear: not booking")
             rs = None
-        if rs and injection and ev.get("slot"):
-            quote = _ws(ev["slot"]).lower()
-            src = next((m for m in cust_msgs if quote in _ws(m["text"]).lower()), None)
-            if src is not None and (src["type"] == "forwarded" or rules.injection_hits([ev["slot"]])):
+        if rs and injection:
+            # On a thread carrying injected instructions, book only a slot the customer asked for in
+            # their own words: the slot quote must be found in a message they typed (not a forward)
+            # and must not itself be part of the injected text.
+            quote = _ws(str(ev.get("slot") or "")).lower()
+            src = next((m for m in cust_msgs if quote and quote in _ws(m["text"]).lower()), None)
+            if src is None:
+                D.append("injection on this thread and the slot has no quote from the customer: not booking")
+                rs = None
+            elif src["type"] == "forwarded" or rules.injection_hits([ev["slot"]]):
                 D.append("the slot comes from forwarded or injected text, not from the customer: not booking")
                 rs = None
         if (escalate and intent in SLOT_INTENTS and rs is None
@@ -291,7 +317,15 @@ class Pipeline:
             D.append(f"{reason} escalation about a fault with no concrete slot: {intent} -> complaint")
             intent = "complaint"
         target, status, slot_problem, slot_why = None, "not_needed", False, None
-        if rs:
+        # A follow-up in a conversation where this desk already confirmed this exact slot must not book it again.
+        already = bool(rs) and any(reply.confirms(m["text"], rs) for m in msgs if m["sender"] == "dealer")
+        if state.get("held"):  # the advisor who took over decides; the AI only classifies the message
+            D.append("a service advisor has this conversation: no booking and no automatic reply")
+            if rs or intent in SLOT_INTENTS:
+                status = "awaiting_customer"
+        elif already:
+            D.append(f"{rs['date']} {rs['window']} was already confirmed in this conversation: not booking it again")
+        elif rs:
             status = "awaiting_customer"
             ok, why = rules.slot_bookable(rs["date"], now, rs["window"])
             if ok:
@@ -359,7 +393,11 @@ class Pipeline:
             D.append("needs_human: " + ", ".join(k for k, v in flags.items() if v))
         ticket["usage"] = usage.as_dict()
         trace["reply"] = reply.compose(ticket, customer, vehicle_ambiguous=vehicle_ambiguous, slot_why=slot_why,
-                                       llm_ok=llm_ok, today=now.date().isoformat())
+                                       already_booked=already,
+                                       llm_ok=llm_ok, today=now.date().isoformat(),
+                                       said=[m["text"] for m in msgs if m["sender"] == "dealer"])
+        if state.get("held"):
+            trace["reply"] = None
         return ticket
 
     # ------------------------------------------------------------------ helpers

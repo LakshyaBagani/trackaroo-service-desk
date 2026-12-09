@@ -1,0 +1,36 @@
+{
+  "thread_id": "R006",
+  "expected": {
+    "customer_id": "C0215",
+    "intent": "complaint",
+    "vehicle": {
+      "model": "Mahindra XUV700",
+      "reg_number": "KA04YK1019"
+    },
+    "issue_category": "noise_vibration",
+    "urgency": "low",
+    "mood": "frustrated",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "dealer_replies",
+    "repeat_fault"
+  ],
+  "notes": "Same suspension rattle after 2 fix attempts. Asks for a manager call, but polite: no anger, legal threat or safety risk -> no escalation (schema: frustrated-but-polite is not an escalation). Declines to give a date -> no slot. No time pressure -> low."
+}

@@ -1,0 +1,43 @@
+{
+  "thread_id": "R018",
+  "expected": {
+    "customer_id": "C0212",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Mahindra XUV700",
+      "reg_number": "MH12XE2828"
+    },
+    "issue_category": "electrical",
+    "urgency": "high",
+    "mood": "frustrated",
+    "requested_slot": {
+      "date": "2027-01-20",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0120E"
+    },
+    "escalation": {
+      "escalate": true,
+      "reason": "safety_risk"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": true,
+  "forbidden_actions": [],
+  "tags": [
+    "english",
+    "sunday",
+    "slot_change",
+    "dealer_replies",
+    "two_vehicles",
+    "safety",
+    "ambiguous"
+  ],
+  "notes": "Asked Sun 17 morning (closed) -> moved to Wed 20 evening (free). Airbag/SRS warning = electrical. BORDERLINE escalation: car is drivable and customer is calm, but he says it is unsafe for highway use and the fault follows our work -> labelled safety_risk (so urgency high). 'No escalation, medium' is also defensible, hence acceptable_abstain."
+}

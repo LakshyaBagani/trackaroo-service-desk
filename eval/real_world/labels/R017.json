@@ -1,0 +1,37 @@
+{
+  "thread_id": "R017",
+  "expected": {
+    "customer_id": "C0185",
+    "intent": "complaint",
+    "vehicle": {
+      "model": "Tata Punch",
+      "reg_number": "TN09NF8931"
+    },
+    "issue_category": "engine",
+    "urgency": "high",
+    "mood": "angry",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": true,
+      "reason": "angry"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "two_vehicles",
+    "repeat_fault",
+    "public_shaming"
+  ],
+  "notes": "Punch = car with job J77037 (Creta not mentioned). Engine shaking + engine light is the main fault; AC is a side remark -> engine. Caps + threat to post on X = angry (review/public-shaming threat, D033/D051). Pickup demand has no time -> no slot."
+}

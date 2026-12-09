@@ -324,7 +324,13 @@ footer a{color:var(--text2);text-decoration:none} footer a:hover{color:var(--tex
 <script>
 const pct = v => v == null ? "–" : (v * 100).toFixed(v === 1 ? 0 : 1) + "%";
 fetch("/results.json").then(r => r.ok ? r.json() : Promise.reject()).then(d => {
-  const x = d.details || {}, n = (x.dataset || "").match(/\((\d+) threads\)/);
+  const x = d.details || {}, n = (x.dataset || "").match(/\((\d+) threads/);
+  const models = Object.keys(x.answered_by || {}).filter(m => m.includes(":")).map(m => m.split(":").pop().split("/").pop());
+  const by = models.length ? `, answered by free models (${models.join(", ")})` : (x.model ? ", model " + x.model : "");
+  const ho = x.holdout, hn = ho && (ho.dataset || "").match(/\((\d+) threads/);
+  const unseen = ho ? `; on ${hn ? hn[1] : "the"} conversations it was not tuned on, ${pct(ho.field_accuracy)} of fields right and ${pct(ho.escalation_recall)} of escalations caught` : "";
+  const rw = x.real_world, rn = rw && (rw.dataset || "").match(/\((\d+) threads/);
+  const real = rw ? `; on ${rn ? rn[1] : "the"} chats rebuilt from real customer complaints, ${pct(rw.field_accuracy)} of fields right` : "";
   const rows = [
     [pct(d.field_accuracy), "Ticket fields right", "customer, car, urgency, mood, slot, booking"],
     [pct(d.escalation_recall), "Escalations caught", "angry, legal and safety cases"],
@@ -332,9 +338,9 @@ fetch("/results.json").then(r => r.ok ? r.json() : Promise.reject()).then(d => {
     [d.avg_llm_calls == null ? "–" : d.avg_llm_calls.toFixed(1), "Model call", "per conversation, on average"],
   ];
   document.getElementById("nums").innerHTML = rows.map(([b, s, m]) => `<div class="num"><b>${b}</b><span>${s}</span><small>${m}</small></div>`).join("");
-  document.getElementById("method").innerHTML = `${n ? n[1] + " labelled conversations" : "Labelled conversations"}${x.model ? ", model " + x.model : ""}${x.duplicate_tickets === 0 ? ", zero duplicate tickets" : ""}. Raw numbers: <a href="/results.json">results.json</a>.`;
+  document.getElementById("method").innerHTML = `${n ? n[1] + " labelled conversations" : "Labelled conversations"}${by}${x.duplicate_tickets === 0 ? ", zero duplicate tickets" : ""}${unseen}${real}. Raw numbers: <a href="/results.json">results.json</a>.`;
   document.getElementById("proof").innerHTML =
-    `<div><b>${pct(d.field_accuracy)}</b><span>ticket fields right</span></div><div><b>${pct(d.escalation_recall)}</b><span>escalations caught</span></div><div><b>${d.avg_llm_calls == null ? "–" : d.avg_llm_calls.toFixed(1)}</b><span>model call per chat</span></div><small>On ${n ? n[1] : "the"} labelled test conversations${x.model ? ", " + x.model : ""}.</small>`;
+    `<div><b>${pct(d.field_accuracy)}</b><span>ticket fields right</span></div><div><b>${pct(d.escalation_recall)}</b><span>escalations caught</span></div><div><b>${d.avg_llm_calls == null ? "–" : d.avg_llm_calls.toFixed(1)}</b><span>model call per chat</span></div><small>On ${n ? n[1] : "the"} labelled test conversations, free models only.</small>`;
 }).catch(() => { document.getElementById("nums").innerHTML = `<div class="num"><span>Results are not published yet.</span></div>`; });
 document.getElementById("replay").onclick = () => { const h = document.getElementById("hero"); h.classList.remove("play"); void h.offsetWidth; h.classList.add("play"); };
 </script>

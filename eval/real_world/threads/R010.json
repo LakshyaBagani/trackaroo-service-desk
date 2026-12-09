@@ -1,0 +1,43 @@
+{
+  "thread_id": "R010",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-15T17:25:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "sms",
+      "sender": "dealer",
+      "phone": "+916142670419",
+      "ts": "2027-01-15T16:30:00+05:30",
+      "type": "text",
+      "text": "Dear Sir, the part for your Innova Crysta TN09AK1651 has not arrived yet. Request you to reschedule your 16-Jan appointment. - Sharma Motors Service"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916142670419",
+      "ts": "2027-01-15T17:02:00+05:30",
+      "type": "text",
+      "text": "Phir se?? Ye teesri baar hai. Pehle 2 Jan, phir 9 Jan, ab 16. Part December mein order hua tha"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916142670419",
+      "ts": "2027-01-15T17:05:00+05:30",
+      "type": "text",
+      "text": "har baar iske liye ek din ki chhutti leta hoon"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916142670419",
+      "ts": "2027-01-15T17:20:00+05:30",
+      "type": "text",
+      "text": "theek hai. 30 tareekh Saturday subah rakh do. tab tak toh aa jayega na? aur part aane ke baad hi confirm karna, pehle nahi"
+    }
+  ]
+}

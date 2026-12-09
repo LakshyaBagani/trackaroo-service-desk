@@ -25,6 +25,7 @@ SLOT_WHY = {
     "out_of_range": "we can't book that far ahead yet",
 }
 TIMES = "We have morning, afternoon and evening slots."
+HANDOFF_MARK = "is joining this chat now"  # also how a follow-up knows the handover was already announced
 
 
 def _slot(s) -> str:
@@ -37,7 +38,16 @@ def _vehicle_record(customer, reg):
     return next((v for v in vs if reg and v.get("reg_number", "").replace(" ", "").upper() == reg), None)
 
 
-def compose(t: dict, customer: dict | None, *, vehicle_ambiguous=False, slot_why=None, llm_ok=True, today="") -> str:
+def confirms(text: str, s) -> bool:
+    """True if a desk message already confirmed this slot ("booked for Wed 20 Jan, morning")."""
+    ph = _slot(s)
+    return f"booked for {ph}" in text or f"moved to {ph}" in text
+
+
+def compose(t: dict, customer: dict | None, *, vehicle_ambiguous=False, slot_why=None, llm_ok=True, today="",
+            already_booked=False,
+            said=()) -> str:
+    """said: what the desk already told this customer earlier in the thread, so nothing is repeated."""
     first = ((customer or {}).get("name") or "").split(" ")[0]
     hi = f"Hi {first}, " if first else "Hi, "
     model = t["vehicle"]["model"]
@@ -47,12 +57,27 @@ def compose(t: dict, customer: dict | None, *, vehicle_ambiguous=False, slot_why
     if not llm_ok:
         return f"{hi}thanks for your message. Someone from our service team will get back to you shortly."
     if esc["escalate"]:
+        # First message: apologise, de-escalate, say a person is coming. A follow-up gets a different,
+        # more urgent message: repeating the same apology to an upset customer makes things worse.
+        again = any(HANDOFF_MARK in x for x in said)
+        name = first or "there"
         if esc["reason"] == "safety_risk":
-            out = f"{hi}please don't drive the car for now. Our service manager is calling you right away to arrange help."
+            out = (f"{name}, please keep the car parked for now. Your case is marked urgent and our representative "
+                   f"{HANDOFF_MARK} to arrange help. We'll sort this out together." if again else
+                   f"{hi}please don't drive the car for now, your safety comes first. A service representative "
+                   f"{HANDOFF_MARK} right away to arrange help.")
         elif esc["reason"] == "legal_threat":
-            out = f"{hi}we're sorry this happened. I've passed it to our service manager, who will call you today."
+            out = (f"I hear you, {name}, and I'm sorry we let you down. Your case is marked urgent and a senior "
+                   f"representative {HANDOFF_MARK}. Please give us a few minutes to talk this through and make it right." if again else
+                   f"{hi}I'm really sorry this happened, and we'd like the chance to talk it through and put it right. "
+                   f"A senior service representative {HANDOFF_MARK} to sort it out with you personally.")
         else:
-            out = f"{hi}we're really sorry about this. Our service manager will call you shortly to sort it out."
+            out = (f"I understand, {name}, and I'm sorry. Your case is marked urgent and a senior representative "
+                   f"{HANDOFF_MARK} to sort it out with you." if again else
+                   f"{hi}I'm really sorry about this. A senior service representative {HANDOFF_MARK} "
+                   f"to sort it out with you personally.")
+    elif already_booked and rs:
+        out = f"{hi}you're all set for {_slot(rs)}. Anything else I can help with?"
     elif b["status"] == "booked" and rs:
         verb = "moved to" if intent == "reschedule" else "booked for"
         out = f"{hi}done. {your_car[0].upper() + your_car[1:]} is {verb} {_slot(rs)}."
@@ -98,6 +123,12 @@ def compose(t: dict, customer: dict | None, *, vehicle_ambiguous=False, slot_why
         cars = [v["model"] for v in (customer or {}).get("vehicles", [])]
         if len(cars) >= 2:
             out += f" Is this for your {cars[0]} or your {cars[1]}?"
-    if t["sales_lead"]["is_lead"]:
-        out += " " + LEAD.get(t["sales_lead"]["interest"], "Our sales team will also call you.")
+    if t["sales_lead"]["is_lead"] and not esc["escalate"]:
+        lead = LEAD.get(t["sales_lead"]["interest"], "Our sales team will also call you.")
+        if not any(lead in x for x in said):  # say it once per conversation
+            out += " " + lead
+    if out in said:  # never send the exact same message twice in a row
+        out = f"Noted{', ' + first if first else ''}. Someone from our team will reply here shortly."
+        if out in said:
+            out = f"Thanks{', ' + first if first else ''}, your message is with our team."
     return out

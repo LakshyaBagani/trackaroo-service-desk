@@ -1,0 +1,52 @@
+{
+  "thread_id": "R018",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-14T13:10:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919674035562",
+      "ts": "2027-01-14T12:30:00+05:30",
+      "type": "text",
+      "text": "Hi, after the service + wheel alignment on 25 Dec, the airbag warning light on my XUV700 has stayed on. Your advisor said on the phone it's 'just a sensor, ignore it'."
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919674035562",
+      "ts": "2027-01-14T12:32:00+05:30",
+      "type": "text",
+      "text": "I'm not ignoring an airbag light. I drive my parents to Mysuru most weekends and if the airbags don't open in a crash, that's on you guys. Not taking it on the highway till it's sorted."
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919674035562",
+      "ts": "2027-01-14T12:34:00+05:30",
+      "type": "text",
+      "text": "Can I bring it this Sunday morning?"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+919674035562",
+      "ts": "2027-01-14T12:50:00+05:30",
+      "type": "text",
+      "text": "Sir, the workshop is closed on Sunday. Wednesday 20th evening is available."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+919674035562",
+      "ts": "2027-01-14T13:05:00+05:30",
+      "type": "text",
+      "text": "Wed 20th evening works, I'll be there by 5:30. Please have the scan report ready this time, don't just clear the code."
+    }
+  ]
+}

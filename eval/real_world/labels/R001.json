@@ -1,0 +1,37 @@
+{
+  "thread_id": "R001",
+  "expected": {
+    "customer_id": "C0106",
+    "intent": "status_query",
+    "vehicle": {
+      "model": "Maruti Brezza",
+      "reg_number": "KA41NZ8481"
+    },
+    "issue_category": "none",
+    "urgency": "high",
+    "mood": "frustrated",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "dealer_replies",
+    "parts_delay",
+    "broken_promise"
+  ],
+  "notes": "Open job J47301 awaiting_parts. Needs car by Fri 15 = tomorrow -> high. 'Friday raat tak' is a deadline, not a slot request (D008). Polite, no threat -> frustrated, no escalation. Status vs complaint: asks only when the car will be ready (D007 precedent = status_query)."
+}

@@ -1,0 +1,38 @@
+{
+  "thread_id": "R008",
+  "expected": {
+    "customer_id": "C0189",
+    "intent": "status_query",
+    "vehicle": {
+      "model": "Hyundai Creta",
+      "reg_number": "KA53DK5286"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "frustrated",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "exchange"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "dealer_replies",
+    "hidden_lead",
+    "insurance_repair",
+    "parts_delay"
+  ],
+  "notes": "Open job J10816 awaiting_parts. Insurance already approved; asks for a firm delivery date -> status_query, no deadline -> low. 'exchange mein kya mil jayega iska?' = exchange lead (D027 precedent)."
+}

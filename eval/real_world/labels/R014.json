@@ -1,0 +1,40 @@
+{
+  "thread_id": "R014",
+  "expected": {
+    "customer_id": "C0168",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Hyundai i20",
+      "reg_number": "KA51NH6350"
+    },
+    "issue_category": "electrical",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-21",
+      "window": "morning"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0121M"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "extended_warranty"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "dealer_replies",
+    "hidden_lead",
+    "warranty_confusion"
+  ],
+  "notes": "Thu 21 morning (free), 10 days = low. Power window + central locking = electrical. 'naya extended warranty le sakta hoon kya? kitne ka padega' = extended_warranty lead (D004/D042)."
+}

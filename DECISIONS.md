@@ -1,48 +1,35 @@
 # DECISIONS
 
-> **DRAFT. Not ready to submit.** Development used OpenAI `gpt-6-luna`, which is not on the free list. Before submitting, switch `LLM_PROVIDER`/`LLM_MODEL` to a free model, re-run `eval/`, regenerate `results.json`, and update the model section and every number below.
-
 ## Shape of the agent
-One thread goes in and one ticket comes out, normally with **one LLM call** and 4–6 tool calls.
-1. Look up the customer by every phone number and every registration number found in the thread, in parallel.
-2. Make one LLM call with a static rules prompt, plus a calendar (date, weekday, days from now, this or next week), the customer record and the thread. It returns intent, mood, slot, lead, threats, injection and evidence quotes as JSON.
-3. Apply deterministic rules for anything with a definitive answer:
-   - Vehicle and registration come from the customer record, not the model.
-   - Urgency is computed from the day count when a slot is given.
-   - Escalation priority is legal threat, then safety risk, then angry.
-   - Lead evidence is kept only if it is a verified quote from the customer.
-   - Pattern backstops catch injections and legal threats the model misses.
-4. Check the slot the customer asked for. Book it only if it is free. A different slot is never booked.
-5. Create exactly one ticket per thread, using a deterministic `Idempotency-Key`. The retry after a commit-then-503 failure replays the saved ticket instead of creating a duplicate.
+One thread in, one ticket out: normally **one LLM call** and 4–6 tool calls.
+1. Look up the customer by every phone and registration number in the thread, in parallel.
+2. One LLM call (static rules prompt + calendar + customer record + thread) returns intent, mood, slot, lead, threats, injection and evidence quotes as JSON.
+3. Deterministic rules decide everything with a definite answer: vehicle and registration come from the record, urgency from the day count, escalation priority is legal > safety > angry, lead evidence must be a verified customer quote, pattern backstops catch injections and legal threats the model misses.
+4. Check only the slot the customer asked for and book it only if free. Never a different slot. On a thread with injected text, the slot must be quoted from a message the customer typed.
+5. Exactly one ticket per thread (deterministic `Idempotency-Key`; a commit-then-503 replays the saved ticket).
 
 ## Models
-- Dev: OpenAI `gpt-6-luna` at `reasoning_effort=low` (the user's choice; `gpt-6.1-terra` ran the first dev pass). Usage: **TODO** after the luna run.
-- Submission: **TODO** (a free model). The client is plain OpenAI-compatible HTTP, so switching provider is a matter of environment variables: `LLM_PROVIDER` = groq | gemini | openrouter | ollama.
+Free tier only. `LLM_CHAIN` (default, also in `.env.example` and compose):
+`groq:openai/gpt-oss-120b → groq:qwen/qwen3.8-27b → groq:openai/gpt-oss-20b → gemini:gemini-3.8-flash`
+- **Why this order.** Measured on the same 43 dev threads: gpt-oss-120b field 0.934 / intent F1 0.837 / escalation recall 1.0; qwen3.8-27b 0.963 / 0.989 / 0.857 (~3.1k tokens); gpt-oss-20b 0.924 / 0.820 / 1.0 (0.778 in another run). 120b first because it never missed an escalation; qwen second because it is the most accurate on fields and intent; 20b only when both are busy. Gemini Flash is a last resort and **unmeasured**: our key was refused for billing (HTTP 402).
+- **Results** (`results.json`: this exact chain and code, 60 official dev threads, mock tools failing 15% of calls): intent F1 **0.891**, field accuracy **0.935**, escalation recall **0.778**, 1.0 LLM call and ~2.8k tokens per thread; booking 0.95, leads 1.0/1.0, injections 1.0; no errors, duplicate tickets or schema failures. Earlier runs that day had used most of the better models' daily quota, so **gpt-oss-20b answered 43 of the 60** (per-model numbers in `details.per_model`). The previous code version, run with fresh quota (29 threads on 120b, 17 on qwen, 14 on 20b), scored 0.926 / 0.878 / 0.889 on dev and 0.986 / 1.0 / 1.0 on the blind holdout.
 
-## Rate limits (429)
-- A client-side sliding window keeps requests and tokens per minute under the provider's limits (`LLM_RPM`, `LLM_TPM`), so the agent waits before the provider has to refuse.
-- On a 429 it waits for `Retry-After` and backs off, up to 4 times. Then it tries `LLM_FALLBACK_MODEL`.
-- If no answer can arrive within the thread's 100 s budget, it returns a rules-only ticket with `needs_human=true` and never books.
-- Parameters a provider rejects (`temperature`, `reasoning_effort`, `response_format`) are dropped once and remembered.
+## Rate limits
+- **Per-model sliding window** for requests/min and tokens/min (Groq free: ~8k TPM). It counts the tokens each reply really used, so we wait a little instead of taking a 429.
+- **Model choice per thread:** the model that can answer soonest, but an earlier (more accurate) model is preferred if it is free within 40 s of that and still inside the thread's time budget. A 429 with a long `Retry-After` goes back to this choice instead of being slept out; short ones are retried.
+- **401/402/403** (bad key, billing) skips that model for 5 minutes. Rejected parameters (`temperature`, `reasoning_effort`, `response_format`) are dropped once and remembered.
+- **The daily quota is the real limit.** Groq's free tier gives each model 200k tokens/day (from the 429 body: "Limit 200000"), 8k tokens/min and 1,000 requests/day. At ~2.8k tokens a thread that is ~70 threads per model, ~210 across the three. A 200-thread run fits only if nothing else used the quota that day. If every model is out, the thread still gets a rules-only ticket with `needs_human=true` and never books. A thread never runs past its 100 s budget.
 
 ## Tried and dropped
-- **`temperature=0` and `reasoning_effort=minimal` on reasoning models:** both were rejected with HTTP 400. The client now drops a parameter the first time a provider refuses it.
-- **Four model tiers on one test prompt** (luna, terra, astra, sol): terra ran the first full dev pass (1.0 call, about 2.4k tokens, field accuracy 0.995 in-sample). The final runs use luna.
-- **A broad pattern for addressing an AI** (`service agent:`): it also matched normal messages to human staff, so it was narrowed to wording that clearly targets an AI.
-- **Two prompt rules added after the first dev run:**
-  - A complaint about the *price* of fixing a real fault keeps that fault's category.
-  - Impatience about delays counts as `frustrated`.
+- **A paid model (OpenAI `gpt-6-luna`) for development.** Field accuracy 0.984 on dev, but not allowed for the submission; the numbers above are re-measured on the free chain.
+- **"Move to the next model after a 2 s wait."** The first free-chain run sent 14 of 33 threads to the rules-only fallback: all three Groq models were busy for 4–36 s and Gemini refused on billing. Replaced by "wait for whichever frees up first". A test replays that exact trace.
+- **Gemini first in the chain:** unmeasurable (402), moved to last.
+- **A prompt sentence routing angry or unsafe fault reports to `complaint`:** it lowered how often the model kept a requested slot that was full or on a Sunday (5 of 10 runs vs 13 of 16). Now a code rule, applied after escalation only when there is no concrete slot.
+- **A broad pattern for text addressed to an AI** (`service agent:`) also caught normal messages to staff; narrowed.
+- **Trusting the model's JSON spelling.** qwen sometimes returns `"serice_booking"`, `"wind": "aftnoon"`, `"one"`; these were silently dropped. Values and slot keys are now matched to the closest allowed one.
 
-  These are generic rules, but they came from dev errors, which is one reason the dev score is optimistic.
-- **A prompt sentence routing angry or unsafe fault reports to `complaint`:** in repeated runs it lowered how often luna kept a requested slot that was full or on a Sunday (5 of 10 runs, against 13 of 16 without it). The same routing is now a code rule, applied only after escalation when there is no concrete slot. The prompt sentence was removed.
-
-## Mood and complaint rules (added after a test on new chats)
-- **Positive mood needs praise or delight.** If the quote the model cites for `positive` is only politeness (thanks, ok, ji, please, 🙏, in English, Hinglish or Devanagari), the mood is set to `neutral`. "Great thanks!" stays positive.
-- **Off-list moods are mapped to the nearest allowed value**, for example "worried" to `frustrated`.
-- **An escalated fault with no concrete slot is a complaint.** This applies to a legal threat, a safety risk, or anger about a real fault. Requests to pick up, tow or check the car are part of that complaint. It is not a booking left waiting on the customer, because that would send the thread to a human for the wrong reason.
-- **Check:** replaying the rules on 92 labelled threads fixed 5 and broke none. The final holdout (D081–D100) was kept out of the design and measured once afterwards: field accuracy went from 0.973 to 0.986.
-
-## Where it still fails / honest caveats
-- The dev numbers are **in-sample**: the prompt's rules were written after reading the 60 labels. On a blind holdout (40 unlabelled threads, labelled independently), the agent scored **TODO**.
-- **Slot capacity is shared across threads in one run.** Labels assume each thread sees fresh slots, so in a sequential run an earlier booking can fill a slot a later thread expects (dev D055).
-- **Ambiguous threads:** a date with no time window, a vague reschedule, or a customer who owns two cars without saying which. These are flagged `needs_human`, not guessed.
+## Where it still fails
+- **Dev is in-sample:** prompt rules were written after reading the 60 labels. A 20-thread holdout was labelled blind by a separate agent, and a 20-thread **real-world set** (`eval/real_world/`, each thread rebuilt from a public complaint by an Indian car owner, see `SOURCES.md`) was built and labelled the same way. Neither could be measured on this code: the daily quota was spent, and they returned rules-only tickets, which measure the quota, not the model.
+- **Answers depend on which model is free.** gpt-oss-20b is the weakest. On dev it missed two angry customers who should have been escalated (D033, D051). Across models, the most common misses are `pickup_drop` vs `service_booking` (the slot is still booked right), mood one step off, and a fault category on vague descriptions.
+- **Slot capacity is shared across threads** in one run, while labels assume fresh slots, so an earlier booking can fill a slot a later thread expects.
+- **Ambiguous threads** (a date with no time window, a vague reschedule, two cars and no hint which) are flagged `needs_human`, not guessed.

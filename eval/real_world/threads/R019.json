@@ -1,0 +1,43 @@
+{
+  "thread_id": "R019",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-12T11:30:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918095512764",
+      "ts": "2027-01-12T11:05:00+05:30",
+      "type": "text",
+      "text": "Hi, Ashok Khan here, Creta KA41 BY 1920. Ye mera naya number hai, purana band kar diya, update kar lena"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918095512764",
+      "ts": "2027-01-12T11:08:00+05:30",
+      "type": "text",
+      "text": "Kal raat Creta start nahi ho rahi thi, aapke technician subah 8 baje ghar aa gaye aur 20 min mein battery terminal theek kar diya. Bahut bahut thank you 🙏 aisi service kahin nahi dekhi"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918095512764",
+      "ts": "2027-01-12T11:12:00+05:30",
+      "type": "text",
+      "text": "Ek aur baat, Creta 2019 ki hai, 85k chal gayi. Naye Creta pe exchange offer kya chal raha hai? purani ka roughly kitna mil jayega? koi jaldi nahi, March tak sochenge"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918095512764",
+      "ts": "2027-01-12T11:25:00+05:30",
+      "type": "text",
+      "text": "Thank you sir! Number updated. Our sales team will call you with the exchange offers."
+    }
+  ]
+}

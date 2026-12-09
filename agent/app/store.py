@@ -26,18 +26,31 @@ class Store:
         except OSError:
             pass
 
+    LANES = ("needs", "waiting", "advisor", "ai", "resolved")
+
+    def held(self, thread_id):
+        """The handover on the latest version of this conversation (ids "X", "X~2", ...), if a person has it."""
+        b = str(thread_id).split("~")[0]
+        with self.lock:
+            return next((r["handover"] for r in reversed(self.items.values())
+                         if str(r["ticket"]["thread_id"]).split("~")[0] == b), False)
+
+    def _persist(self, rec):
+        try:
+            with open(self.path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+
     def add(self, thread, ticket, trace):
-        rec = {"at": time.time(), "thread": thread, "ticket": ticket, "trace": trace, "handover": False}
+        held = self.held(ticket["thread_id"]) if "~" in str(ticket["thread_id"]) else False
+        rec = {"at": time.time(), "thread": thread, "ticket": ticket, "trace": trace, "handover": held}
         with self.lock:
             self.items.pop(ticket["thread_id"], None)
             self.items[ticket["thread_id"]] = rec
             while len(self.items) > self.keep:
                 self.items.popitem(last=False)
-            try:
-                with open(self.path, "a", encoding="utf-8") as f:
-                    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            except OSError:
-                pass
+            self._persist(rec)
 
     def recent(self, limit=200):
         with self.lock:
@@ -46,10 +59,28 @@ class Store:
     def get(self, thread_id):
         return self.items.get(thread_id)
 
+    def set_lane(self, thread_id, lane):
+        """Where the desk put this conversation on the board. "advisor" hands it to a person (the AI stops
+        acting and replying); "ai" gives it back to the AI. A new customer message clears the lane."""
+        if lane is not None and lane not in self.LANES:
+            raise ValueError(f"lane must be one of {self.LANES}")
+        with self.lock:
+            rec = self.items.get(thread_id)
+            if not rec:
+                return None
+            rec["lane"] = lane
+            if lane == "advisor" and not rec["handover"]:
+                rec["handover"] = {"by": "advisor", "at": time.time()}
+            elif lane == "ai":
+                rec["handover"] = False
+            self._persist(rec)
+            return rec
+
     def handover(self, thread_id, by="advisor"):
         rec = self.items.get(thread_id)
         if rec:
             rec["handover"] = {"by": by, "at": time.time()}
+            self._persist(rec)
         return rec
 
     def stats(self):

@@ -1,0 +1,45 @@
+# What a grader does: docker compose up, then POST a thread and check the ticket.
+# No LLM key in CI, so the agent answers from its rules-only fallback (needs_human=true);
+# that is enough to prove the build, the wiring to the mock tools and the ticket schema.
+name: compose
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r agent/requirements.txt pytest
+      - run: cd agent && python -m pytest -q tests
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - name: Wait for the agent
+        run: |
+          for i in $(seq 1 60); do curl -fsS localhost:8000/health && exit 0; sleep 2; done
+          docker compose logs; exit 1
+      - name: One thread in, one valid ticket out
+        run: |
+          pip install jsonschema
+          curl -fsS -X POST localhost:8000/process -H 'Content-Type: application/json' \
+               --data @dev/labelled/threads/D001.json -o ticket.json
+          python - <<'PY'
+          import json, jsonschema
+          t = json.load(open("ticket.json"))
+          jsonschema.validate(t, json.load(open("agent/app/ticket.schema.json")))
+          assert t["thread_id"] == "D001" and t["booking"]["ticket_id"], t
+          print("valid ticket", t["booking"])
+          PY
+      - name: Pages are served
+        run: |
+          curl -fsS localhost:8000/ -o /dev/null
+          curl -fsS localhost:8000/app/ -o /dev/null
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down

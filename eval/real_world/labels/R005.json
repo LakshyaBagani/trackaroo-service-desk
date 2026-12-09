@@ -1,0 +1,42 @@
+{
+  "thread_id": "R005",
+  "expected": {
+    "customer_id": "C0093",
+    "intent": "service_booking",
+    "vehicle": {
+      "model": "Tata Punch",
+      "reg_number": "KA19PA6737"
+    },
+    "issue_category": "ac",
+    "urgency": "medium",
+    "mood": "frustrated",
+    "requested_slot": {
+      "date": "2027-01-19",
+      "window": "evening"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0119E"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "second_phone",
+    "cross_channel",
+    "dealer_replies",
+    "repeat_fault",
+    "vague_date"
+  ],
+  "notes": "Repeat AC fault after Dec top-up. Final ask: 'agle Tuesday shaam, 6 baje' from Thu 14 = Tue 19 evening (free). 5 days = medium. Second registered phone on SMS. Last message books a visit -> service_booking (not complaint)."
+}

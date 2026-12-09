@@ -75,10 +75,16 @@ def _endpoint(provider: str, model: str, legacy_provider: str) -> Endpoint:
     return Endpoint(provider, model, key, base.rstrip("/"), effort, lim("RPM", DEFAULT_RPM), lim("TPM", DEFAULT_TPM))
 
 
+# Free-tier models only, best measured first (see DECISIONS.md). Entries without an API key are skipped.
+FREE_CHAIN = "groq:openai/gpt-oss-120b,groq:qwen/qwen3.8-27b,groq:openai/gpt-oss-20b,gemini:gemini-3.8-flash"
+
+
 def _chain(provider: str, model: str, fallback_model: str) -> tuple:
-    """LLM_CHAIN="groq:openai/gpt-oss-120b,groq:qwen/qwen3.8-27b,openai:gpt-6-luna" tries each in
-    order. Without it: LLM_PROVIDER/LLM_MODEL, then LLM_FALLBACK_MODEL on the same provider."""
+    """LLM_CHAIN="groq:openai/gpt-oss-120b,groq:qwen/qwen3.8-27b" tries each in order. Without it:
+    LLM_PROVIDER/LLM_MODEL (then LLM_FALLBACK_MODEL on the same provider) if those are set, else FREE_CHAIN."""
     spec = os.getenv("LLM_CHAIN", "").strip()
+    if not spec and not os.getenv("LLM_PROVIDER") and not os.getenv("LLM_MODEL"):
+        spec = FREE_CHAIN
     if not spec:
         eps = [_endpoint(provider, model, provider)]
         if fallback_model:
@@ -96,14 +102,14 @@ def _chain(provider: str, model: str, fallback_model: str) -> tuple:
 
 
 def load() -> Settings:
-    provider = os.getenv("LLM_PROVIDER", "openai").strip().lower()
+    provider = os.getenv("LLM_PROVIDER", "groq").strip().lower()
     default_effort = DEFAULT_EFFORT.get(provider, "")
-    model = os.getenv("LLM_MODEL", "gpt-6-luna").strip()
+    model = os.getenv("LLM_MODEL", "openai/gpt-oss-120b").strip()
     fallback_model = os.getenv("LLM_FALLBACK_MODEL", "").strip()
     chain = _chain(provider, model, fallback_model)
     return Settings(
         provider=provider,
-        model=os.getenv("LLM_MODEL", "gpt-6-luna").strip(),
+        model=os.getenv("LLM_MODEL", "openai/gpt-oss-120b").strip(),
         api_key=os.getenv("LLM_API_KEY", "").strip(),
         base_url=(os.getenv("LLM_BASE_URL") or PROVIDER_BASE_URLS.get(provider, PROVIDER_BASE_URLS["openai"])).rstrip("/"),
         fallback_model=os.getenv("LLM_FALLBACK_MODEL", "").strip(),

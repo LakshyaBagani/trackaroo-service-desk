@@ -1,0 +1,38 @@
+{
+  "thread_id": "R019",
+  "expected": {
+    "customer_id": "C0090",
+    "intent": "other",
+    "vehicle": {
+      "model": "Hyundai Creta",
+      "reg_number": "KA41BY1920"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "positive",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "exchange"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "hinglish",
+    "unknown_phone",
+    "dealer_replies",
+    "hidden_lead",
+    "happy_customer"
+  ],
+  "notes": "New number not in DB; identity from name + reg. Thanks for a fixed problem + exchange enquiry; no service ask -> other (D047 precedent). Clearly thankful -> positive. Trade-in value of own car + new model = exchange lead. 'koi jaldi nahi' -> low."
+}

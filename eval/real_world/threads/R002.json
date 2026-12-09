@@ -1,0 +1,34 @@
+{
+  "thread_id": "R002",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-13T11:20:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918771415921",
+      "ts": "2027-01-11T17:42:00+05:30",
+      "type": "text",
+      "text": "Hi, any update on my Creta? Dropped it last Thursday"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918771415921",
+      "ts": "2027-01-12T19:05:00+05:30",
+      "type": "text",
+      "text": "Hello? koi reply nahi kar raha"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918771415921",
+      "ts": "2027-01-13T11:12:00+05:30",
+      "type": "voice_note_transcript",
+      "text": "हैलो हाँ मैं क्रेटा के बारे में बोल रही हूँ... एडवाइज़र ने बोला था छोटा सा काम है दो दिन में मिल जाएगी, आज छठा दिन है... और जब तक मैं खुद फ़ोन ना करूँ कोई कुछ बताता ही नहीं है... कोई जल्दी नहीं है पर अपडेट तो दो ना, बस एक बार बता दो क्या चल रहा है और कब तक मिलेगी"
+    }
+  ]
+}

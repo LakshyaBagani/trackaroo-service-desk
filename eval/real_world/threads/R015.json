@@ -1,0 +1,52 @@
+{
+  "thread_id": "R015",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-16T13:20:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916875484038",
+      "ts": "2027-01-16T12:48:00+05:30",
+      "type": "text",
+      "text": "Sonet 6 hafte se aapke workshop mein khadi hai. Chuhe ne wiring kaat di thi, saath mein door module bhi gaya"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916875484038",
+      "ts": "2027-01-16T12:51:00+05:30",
+      "type": "text",
+      "text": "Insurance wale bol rahe wiring denge, module nahi, warranty mein claim karo. Aapka advisor bol raha warranty mein nahi aayega kyunki rat bite hai. Main beech mein football bani hui hoon"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916875484038",
+      "ts": "2027-01-16T12:55:00+05:30",
+      "type": "text",
+      "text": "taxi pe ab tak 30 hazaar se upar kharch ho chuka. Brezza husband office le jaate hain"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+916875484038",
+      "ts": "2027-01-16T13:05:00+05:30",
+      "type": "text",
+      "text": "Ma'am, we are following up with the insurer. Will update you."
+    },
+    {
+      "id": "m5",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+916875484038",
+      "ts": "2027-01-16T13:16:00+05:30",
+      "type": "text",
+      "text": "Follow up 6 hafte se chal raha hai. Monday tak final decision likh ke nahi aaya toh apne lawyer se aapko aur insurance company dono ko legal notice bhijwaungi"
+    }
+  ]
+}

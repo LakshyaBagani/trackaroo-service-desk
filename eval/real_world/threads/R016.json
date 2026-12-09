@@ -1,0 +1,43 @@
+{
+  "thread_id": "R016",
+  "dealership": "Sharma Motors Service, Bengaluru",
+  "now": "2027-01-13T18:05:00+05:30",
+  "messages": [
+    {
+      "id": "m1",
+      "channel": "whatsapp",
+      "sender": "dealer",
+      "phone": "+918397271569",
+      "ts": "2027-01-13T10:00:00+05:30",
+      "type": "text",
+      "text": "Dear Ma'am, your Brezza KA53MG5288 is ready for delivery. Balance payable: Rs 23,400. - Sharma Motors Service"
+    },
+    {
+      "id": "m2",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918397271569",
+      "ts": "2027-01-13T17:40:00+05:30",
+      "type": "text",
+      "text": "यह तीसरी बार है आपने 'रेडी' बोला। आज आकर देखा - बम्पर का गैप अभी भी है, बोनट का पेंट शेड अलग है, और अब 23,400 एक्स्ट्रा?"
+    },
+    {
+      "id": "m3",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918397271569",
+      "ts": "2027-01-13T17:44:00+05:30",
+      "type": "text",
+      "text": "इंश्योरेंस ने जो अप्रूव किया उससे एक रुपया ज़्यादा नहीं दूँगी। दो महीने से गाड़ी आपके पास है।"
+    },
+    {
+      "id": "m4",
+      "channel": "whatsapp",
+      "sender": "customer",
+      "phone": "+918397271569",
+      "ts": "2027-01-13T17:58:00+05:30",
+      "type": "text",
+      "text": "7 दिन में लिखकर दो कि क्या काम किया और एक्स्ट्रा क्यों माँग रहे हो, और गाड़ी ठीक करके दो। वरना उपभोक्ता आयोग में केस करूँगी और पुलिस में धोखाधड़ी की शिकायत भी। सारे फोटो और मैसेज सेव हैं।"
+    }
+  ]
+}
