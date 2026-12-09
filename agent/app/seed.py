@@ -1,8 +1,8 @@
 """Demo conversations for the hosted cockpit, so a first visitor doesn't land on an empty inbox.
 
 Every record in demo_seed.jsonl is a real output of this agent: the threads come from eval/real_world
-(public complaints, paraphrased) and dev/labelled, and were run once through the hosted agent with the
-free models (eval/record_demo_seed.py). Nothing in them is edited except the demo-only fields
+(public complaints, paraphrased) and dev/labelled, and were run once through this agent with the same
+free models and settings as the hosted one (eval/record_demo_seed.py). Nothing in them is edited except the demo-only fields
 `age_min` (how long ago it looks) and `lane` (where the desk put it on the board).
 
 Loaded only when DEMO_SEED=1 and the store is empty, so `docker compose` and graded runs never see
