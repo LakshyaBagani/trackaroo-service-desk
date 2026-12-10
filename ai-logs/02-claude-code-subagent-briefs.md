@@ -447,6 +447,26 @@ Facts you should verify or factor in (inspect the code and files yourself):
 … [1072 more characters cut]
 ```
 
+## agent-ac278e40643baa393
+
+```
+You are researching design guidance for a take-home project. Read-only research: do NOT install anything, do NOT run npx/npm/pip, do NOT download files. Use WebSearch (mode "standard"; "extended" only if a standard search comes back thin) and WebFetch.
+
+Context: an intern take-home is judged partly on two web pages, by human graders who have seen dozens of AI-built submissions:
+- a "Service Advisor cockpit" (15 points): a web UI for an Indian car dealership's service advisor who handles 300+ WhatsApp/SMS messages a day in Hinglish/Hindi/English. An AI agent turns each thread into a ticket (intent, vehicle, urgency, mood, slot), books service slots, escalates angry customers, and spots hidden sales leads. The brief suggests a live queue, extracted fields highlighted on the chat, a "why?" panel with the exact words the AI relied on, one-click handover, a live meter of LLM calls/latency, and keyboard-first controls.
+- a landing page (10 points) selling the product to dealership owners, "judged for how bold, original and polished it is".
+The current pages look like a generic AI-generated Intercom/Zendesk clone (Inter-like font, white cards, pastel chips). The goal is a UI that does not look AI-generated.
+
+Find and report:
+1. Design skills for coding agents (Claude Code / Codex) that exist publicly right now: e.g. Anthropic's frontend-design skill, Vercel's web-design-guidelines / web-interface-guidelines, "ui-ux-pro-max", "impeccable" (Paul Bakaus), taste/anti-slop skills, and any others that rank high on skills.sh or similar registries. For each: what it actually contains (read its SKILL.md or README where you can), the install command, and whether it is worth using for this job. Rank them.
+2. Claude Design (claude.ai/design, Anthropic): what it does in 2026, whether and how it hands designs to Claude Code, and whether it is useful for producing an HTML page we then ship.
+3. A concrete checklist of the visual and copy "tells" that make a UI look AI-generated in 2026 (fonts, gradients, layouts, icon styles, copy patterns, etc.), from credible design writing. Be specific.
+4. 6–10 concrete, non-generic design moves for an operator cockpit (look at what the best ops/support tools do: Linear, Front, Superhuman, Plain, Pylon, Attio, Intercom's 2026 inbox, Bloomberg-style dense terminals) and 6–10 for a bold B2B landing page aimed at Indian business owners. Each move should be something a developer can implement in one HTML/CSS/JS file.
+
+Write your final answer as a
+… [230 more characters cut]
+```
+
 ## agent-ac67219b87bf2cdde
 
 ```
