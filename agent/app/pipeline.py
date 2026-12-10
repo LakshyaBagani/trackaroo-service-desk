@@ -261,13 +261,17 @@ class Pipeline:
                 mood = "neutral"
 
         legal_rx = rules.legal_hits(cust_texts)
-        legal = bool(raw.get("legal_threat")) or bool(legal_rx)
+        # A happy customer promising a Google review is not a threat; only count it when the model didn't read praise.
+        read_as_praise = MOOD_SYNONYMS.get(said_mood, said_mood) == "positive"
+        shaming_rx = [] if read_as_praise else rules.shaming_hits(cust_texts)
         if legal_rx and not raw.get("legal_threat"):
             D.append(f"legal-threat backstop matched: {legal_rx[0]!r}")
-        safety = bool(raw.get("safety_risk"))
-        if legal and mood != "angry":
+        reason = rules.escalation_reason(mood, raw["legal_threat"], raw["safety_risk"], legal_rx, shaming_rx)
+        if reason in ("angry", "legal_threat"):
             mood = "angry"
-        reason = "legal_threat" if legal else "safety_risk" if safety else "angry" if mood == "angry" else "none"
+        if shaming_rx:
+            decision = "angry, escalated (schema: threat to post reviews)" if reason == "angry" else f"{reason} takes precedence"
+            D.append(f'public review threat "{shaming_rx[0]}" -> {decision}')
         escalate = reason != "none"
 
         inj_rx = rules.injection_hits(cust_texts)

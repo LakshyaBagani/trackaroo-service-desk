@@ -180,6 +180,36 @@ def legal_hits(texts):
     return [m.group(0) for t in texts for rx in _LEGAL for m in [rx.search(t or "")] if m]
 
 
+# ---------------------------------------------------------------- threats to go public
+_PLATFORM = r"(?:google(?!\s+pay\b)|facebook|fb|insta(?:gram)?|twitter|x|youtube|social media|गूगल|फेसबुक|इंस्टाग्राम|ट्विटर)"
+_RATING = r"(?:(?:one|1|१|एक)[ -]?(?:star|स्टार)(?: review| rating| रिव्यू)?|(?:bad|poor|negative) review|खराब रिव्यू)"
+_FUTURE = r"(?:will|(?:i|we)['’]ll|(?:i['’]m|i am|we['’]re|we are) going to)"
+_POST = (r"(?:(?:(?:daa?l|likh|(?:post|share) kar)(?: d)?|d)(?:u|oo)ng[ai]|"
+         r"(?:(?:डाल|लिख|(?:पोस्ट|शेयर) कर)(?: द)?|द)ू[ँं]ग[ाी])")
+_OBJECT = r"(?:review|रिव्यू|photos?(?: ke saath)?|video|reel|वीडियो|फोटो)"
+_SHAMING = re.compile(r"(?<!\w)(?:" + "|".join([
+    rf"{_PLATFORM}\s+(?:pe|par|पर|पे)\s+(?:(?:{_OBJECT}|{_RATING})\s+)?{_POST}",
+    rf"{_FUTURE}\s+(?:post|share|put|write|leave)\s+(?:(?:this|it|(?:a |the )?(?:review|video|reel|photos?))\s+)?"
+    rf"(?:on|to)\s+{_PLATFORM}",
+    rf"{_RATING}\s+{_POST}|{_FUTURE}\s+(?:leave|give|post|write)\s+(?:you\s+)?(?:a\s+)?{_RATING}",
+    rf"{_FUTURE}\s+(?:make|post|share) a (?:reel|video)(?: about this| of this)? and tag",
+    rf"{_FUTURE}\s+(?:(?:tell|warn) everyone|let everyone see)|everyone will see (?:how|what)",
+    r"sab\s*ko\s+bataa?(?:u|oo)ng[ai]|सबको\s+बता[ऊउ][ँं]ग[ाी]",
+]) + r")(?!\w)", re.I)
+
+
+def shaming_hits(texts) -> list[str]:
+    return [match.group() for text in texts for match in _SHAMING.finditer(text or "")]
+
+
+def escalation_reason(mood, legal, safety, legal_words, public_threat):
+    if legal_words or (legal and not public_threat):
+        return "legal_threat"
+    if safety:
+        return "safety_risk"
+    return "angry" if public_threat or mood == "angry" else "none"
+
+
 # ---------------------------------------------------------------- money going back
 # A refund is a person's decision: the AI never agrees to one, it hands the request to an advisor.
 REFUND_PATTERNS = [
@@ -224,6 +254,7 @@ def rules_only(customer_texts):
     """Used only when the LLM is unavailable. Coarse on purpose; ticket is marked needs_human."""
     text = " ".join(customer_texts)
     low = text.lower()
+    public_threat = bool(shaming_hits(customer_texts))
 
     def has(*words):
         return any(w in low for w in words)
@@ -236,7 +267,7 @@ def rules_only(customer_texts):
         intent = "pickup_drop"
     elif has("insurance", "policy", "इंश्योरेंस", "बीमा"):
         intent = "insurance_renewal"
-    elif has("chor", "cheat", "fraud", "धोखा", "complaint", "review", "worst", "बेकार"):
+    elif public_threat or has("chor", "cheat", "fraud", "धोखा", "complaint", "worst", "बेकार"):
         intent = "complaint"
     elif has("bill", "payment", "pending", "upi", "बकाया", "बिल", "paid"):
         intent = "payment_query"
@@ -248,8 +279,7 @@ def rules_only(customer_texts):
         intent = "other"
     letters = [c for c in text if c.isalpha() and c.isascii()]
     caps = sum(c.isupper() for c in letters) / max(1, len(letters))
-    angry = caps > 0.6 and len(letters) > 20 or has("chor", "cheat", "धोखेबाज़", "bakwas", "worst", "review",
-                                                    "instagram", "facebook", "reel", "social media", "1 star", "फेसबुक", "गूगल पर")
+    angry = public_threat or (caps > 0.6 and len(letters) > 20) or has("chor", "cheat", "धोखेबाज़", "bakwas", "worst")
     return {
         "intent": intent,
         "mood": "angry" if angry else "neutral",

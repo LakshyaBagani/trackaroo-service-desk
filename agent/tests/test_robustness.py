@@ -248,6 +248,71 @@ NO_SLOT = {**GOOD_LLM, "customer_name": None, "vehicle_model": None, "vehicle_re
            "requested_slot": None, "intent": "service_booking", "issue_category": "periodic_service"}
 
 
+@pytest.mark.parametrize("text,quote", [
+    ("kal tak nahi hua toh Google pe review likhungi sabke saamne, dekh lena", "Google pe review likhungi"),
+    ("आज शाम तक जवाब नहीं मिला तो फेसबुक और गूगल पर सबको बताऊँगी कि शर्मा मोटर्स में गाड़ी मत देना।", "सबको बताऊँगी"),
+    ("Google pe 1 star dalungi aur insta pe photos ke saath post karungi", "Google pe 1 star dalungi"),
+    ("I'm going to make a reel about this and tag Sharma Motors let everyone see", "I'm going to make a reel about this and tag"),
+    ("video bana ke X pe daalunga aur Tata ko bhi tag karunga", "X pe daalunga"),
+    ("will post this on Facebook", "will post this on Facebook"), ("bad review dunga", "bad review dunga"),
+    ("sabko bataunga", "sabko bataunga"), ("गूगल पर रिव्यू लिखूँगा", "गूगल पर रिव्यू लिखूँगा"),
+    ("I’ll leave a one-star review", "I’ll leave a one-star review"), ("I'll warn everyone", "I'll warn everyone"),
+])
+def test_public_threat_quotes(text, quote):
+    assert quote in rules.shaming_hits([text])
+    assert rules.rules_only([text])["mood"] == "angry"
+
+
+@pytest.mark.parametrize("text", [
+    "do installment mein de sakti hu", "Google maps pe 2 jagah dikha raha hai", "Google Pay se payment kar diya",
+    "5 star review dunga, great service", "will give you a good review", "video call kar sakte ho?",
+    "share the location please", "Instagram pe aapka offer dekha", "Google pe accha review likhungi",
+    "I won't post this on Facebook", "Facebook pe post nahi karungi", "will post it to Google Pay",
+    "Please let everyone see the photos before picking a colour",
+])
+def test_public_mentions_and_praise_are_not_threats(text):
+    assert rules.shaming_hits([text]) == []
+    assert rules.rules_only([text])["mood"] != "angry"
+
+
+def test_public_review_threat_escalates_before_the_reply(tmp_path):
+    thread = json.loads((ROOT / "dev/labelled/threads/D033.json").read_text())
+    raw = {**NO_SLOT, "intent": "complaint", "issue_category": "engine", "mood": "frustrated"}
+    pipeline = make_pipeline(Router([(200, raw, {})]), tmp_path)
+    ticket = asyncio.run(pipeline.process(thread))
+    trace = pipeline.store.get("D033")["trace"]
+    assert ticket["escalation"] == {"escalate": True, "reason": "angry"} and ticket["mood"] == "angry"
+    assert ticket["urgency"] == "high" and ticket["needs_human"] is False
+    assert any('public review threat "Google pe review likhungi" -> angry' in line for line in trace["decisions"])
+    assert "joining this chat" in trace["reply"] and mock.TICKETS[-1]["escalate"]
+
+
+@pytest.mark.parametrize("text,flags,reason,mood", [
+    ("Consumer court jaungi. Bad review dungi", {"legal_threat": True, "safety_risk": True}, "legal_threat", "angry"),
+    ("Brakes failed. Bad review dungi", {"safety_risk": True}, "safety_risk", "frustrated"),
+    ("Brakes failed. Bad review dungi", {"legal_threat": True, "safety_risk": True}, "safety_risk", "frustrated"),
+    ("video bana ke X pe daalunga aur Tata ko bhi tag karunga", {"legal_threat": True}, "angry", "angry"),
+])
+def test_public_threat_preserves_grounded_legal_and_safety(tmp_path, text, flags, reason, mood):
+    raw = {**NO_SLOT, "intent": "complaint", "mood": "frustrated", **flags}
+    ticket = asyncio.run(make_pipeline(Router([(200, raw, {})]), tmp_path).process(_thread(text)))
+    assert ticket["escalation"] == {"escalate": True, "reason": reason} and ticket["mood"] == mood
+
+
+def test_a_happy_customer_promising_a_review_is_not_escalated(tmp_path):
+    raw = {**NO_SLOT, "intent": "other", "mood": "positive"}
+    ticket = asyncio.run(make_pipeline(Router([(200, raw, {})]), tmp_path).process(
+        _thread("Service bahut badhiya thi, Google pe review likhungi. Thank you!")))
+    assert ticket["escalation"] == {"escalate": False, "reason": "none"} and ticket["mood"] != "angry"
+
+
+def test_only_customer_words_can_trigger_the_public_threat_rule(tmp_path):
+    thread = _thread("will post this on Facebook", "where is the workshop?")
+    thread["messages"][0]["sender"] = "dealer"
+    ticket = asyncio.run(make_pipeline(Router([]), tmp_path).process(thread))
+    assert not ticket["escalation"]["escalate"]
+
+
 @pytest.mark.parametrize("quote,expected", [
     ("thank you 🙏", True), ("Thanks.", True), ("okay thank you", True), ("haan kar do, thank you 🙏", True),
     ("ok ma'am, thanks!", True), ("धन्यवाद जी 🙏️", True), ("", True), (None, True),
@@ -674,3 +739,25 @@ def test_the_shipped_demo_seed_is_well_formed():
     assert sorted(ids) == [f"T{i:05d}" for i in range(1, len(ids) + 1)]      # no gaps: the mock resync matches
     assert all(r["ticket"]["thread_id"].startswith("DEMO-") for r in recs)  # never a dev or hidden-set id
     assert all(r["trace"].get("reply") for r in recs)
+
+
+def test_demo_seed_redo_splices_all_turns_without_reserializing_neighbors(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "eval"))
+    from record_demo_seed import conversation_rows, splice
+
+    first = _seed_rec("DEMO-R017", "T00002")
+    follow = _seed_rec("DEMO-R017~2", "T00003")
+    prefix = json.dumps(_seed_rec("DEMO-R0170", "T00001"), separators=(",", ":")).encode() + b"  \r\n"
+    suffix = b"  " + json.dumps(_seed_rec("DEMO-D054", "T00004")).encode()
+    lines = [prefix, json.dumps(first).encode() + b"\r\n", b"\n", json.dumps(follow).encode() + b"\n", suffix]
+    rows = conversation_rows(lines, "R017")
+    assert rows == [1, 3]
+    fresh = [{**first, "age_min": 12}, {**follow, "lane": "advisor"}]
+    result = splice(lines, rows, fresh).splitlines(keepends=True)
+    assert [result[0], result[2], result[4]] == [prefix, b"\n", suffix]
+    assert [json.loads(result[index]) for index in rows] == fresh
+    assert result[1].endswith(b"\r\n")
+    with pytest.raises(ValueError):
+        splice(lines, rows, fresh[:1])
+    with pytest.raises(ValueError):
+        splice(lines, rows, [first, _seed_rec("DEMO-R017~2", "T00004")])
