@@ -1,11 +1,11 @@
 {
-  "intent_f1": 0.8911,
-  "field_accuracy": 0.9347,
-  "escalation_recall": 0.7778,
+  "intent_f1": 0.8827,
+  "field_accuracy": 0.9276,
+  "escalation_recall": 1.0,
   "avg_llm_calls": 1.0,
-  "avg_tokens": 2803.4333,
+  "avg_tokens": 2900.85,
   "details": {
-    "measured_at": "2026-12-09T18:39:19+00:00",
+    "measured_at": "2026-12-10T10:18:27+00:00",
     "dataset": "dev/labelled/labels (60 threads, official labels)",
     "model_chain": [
       "groq:openai/gpt-oss-120b",
@@ -14,28 +14,21 @@
       "gemini:gemini-3.8-flash"
     ],
     "answered_by": {
-      "groq:openai/gpt-oss-20b": 43,
-      "groq:openai/gpt-oss-120b": 9,
-      "groq:qwen/qwen3.8-27b": 8
+      "groq:openai/gpt-oss-120b": 43,
+      "groq:qwen/qwen3.8-27b": 17
     },
     "per_model": {
-      "groq:openai/gpt-oss-20b": {
-        "threads": 43,
-        "intent_f1": 0.885,
-        "field_accuracy": 0.9252,
-        "escalation_recall": 0.7778
-      },
       "groq:openai/gpt-oss-120b": {
-        "threads": 9,
-        "intent_f1": 0.7778,
-        "field_accuracy": 0.9222,
-        "escalation_recall": null
+        "threads": 43,
+        "intent_f1": 0.8261,
+        "field_accuracy": 0.9095,
+        "escalation_recall": 1.0
       },
       "groq:qwen/qwen3.8-27b": {
-        "threads": 8,
+        "threads": 17,
         "intent_f1": 1.0,
-        "field_accuracy": 1.0,
-        "escalation_recall": null
+        "field_accuracy": 0.9733,
+        "escalation_recall": 1.0
       }
     },
     "mock_tools": "default FAILURE_RATE=0.15, 1-3 s delay",
@@ -50,33 +43,100 @@
     "threads_without_ticket": 0,
     "schema_invalid": 0,
     "errors": 0,
-    "latency_p50_ms": 12865,
-    "latency_p95_ms": 56277,
+    "latency_p50_ms": 11150,
+    "latency_p95_ms": 45582,
     "per_field_accuracy": {
-      "customer_id": 0.965,
-      "vehicle.model": 0.965,
-      "vehicle.reg_number": 0.965,
-      "issue_category": 0.8983333333333333,
-      "urgency": 0.9149999999999999,
-      "mood": 0.8483333333333333,
-      "requested_slot": 0.9483333333333334,
-      "booking": 0.9316666666666666,
-      "escalation": 0.9316666666666666,
-      "sales_lead": 0.9483333333333334,
-      "injection_detected": 0.965
+      "customer_id": 0.9533333333333334,
+      "vehicle.model": 0.9533333333333334,
+      "vehicle.reg_number": 0.9533333333333334,
+      "issue_category": 0.8200000000000001,
+      "urgency": 0.92,
+      "mood": 0.9033333333333334,
+      "requested_slot": 0.9366666666666668,
+      "booking": 0.92,
+      "escalation": 0.9366666666666668,
+      "sales_lead": 0.9533333333333334,
+      "injection_detected": 0.9533333333333334
     },
     "per_intent_f1": {
       "cancel": 1.0,
-      "complaint": 0.9473684210526315,
+      "complaint": 1.0,
       "insurance_renewal": 1.0,
-      "other": 0.8888888888888888,
+      "other": 1.0,
       "payment_query": 1.0,
-      "pickup_drop": 0.3333333333333333,
-      "reschedule": 1.0,
-      "service_booking": 0.926829268292683,
+      "pickup_drop": 0.5714285714285714,
+      "reschedule": 0.6,
+      "service_booking": 0.85,
       "status_query": 0.9230769230769231
     },
-    "not_measured": "holdout (eval/blind_labels, 20 threads) and real_world (eval/real_world, 20 threads built from real customer complaints): in this run every Groq model had used its free 200k tokens/day, so 38 of those 40 threads got rules-only tickets. That measures the quota, not the model, so they are left out until re-run.",
-    "quota_note": "Earlier runs the same day had used most of the daily quota of gpt-oss-120b and qwen3.8-27b, so gpt-oss-20b answered 43 of the 60 dev threads (see per_model)."
+    "holdout": {
+      "dataset": "eval/blind_labels (20 threads, self-labelled blind, out of sample)",
+      "intent_f1": 1.0,
+      "field_accuracy": 0.9773,
+      "escalation_recall": 1.0,
+      "avg_llm_calls": 1.0,
+      "avg_tokens": 3182.65,
+      "booking_accuracy": 0.95,
+      "lead_recall": 1.0,
+      "errors": 0,
+      "latency_p50_ms": 35600,
+      "latency_p95_ms": 52034,
+      "answered_by": {
+        "groq:qwen/qwen3.8-27b": 13,
+        "groq:openai/gpt-oss-20b": 6,
+        "groq:openai/gpt-oss-120b": 1
+      },
+      "per_model": {
+        "groq:qwen/qwen3.8-27b": {
+          "threads": 13,
+          "intent_f1": 1.0,
+          "field_accuracy": 0.972,
+          "escalation_recall": 1.0
+        },
+        "groq:openai/gpt-oss-20b": {
+          "threads": 6,
+          "intent_f1": 1.0,
+          "field_accuracy": 0.9848,
+          "escalation_recall": 1.0
+        },
+        "groq:openai/gpt-oss-120b": {
+          "threads": 1,
+          "intent_f1": 1.0,
+          "field_accuracy": 1.0,
+          "escalation_recall": null
+        }
+      }
+    },
+    "real_world": {
+      "dataset": "eval/real_world/labels (20 threads, built from real customer complaints, labelled blind, out of sample)",
+      "intent_f1": 0.8528,
+      "field_accuracy": 0.9364,
+      "escalation_recall": 1.0,
+      "avg_llm_calls": 1.0,
+      "avg_tokens": 2862.95,
+      "booking_accuracy": 1.0,
+      "lead_recall": 1.0,
+      "errors": 0,
+      "latency_p50_ms": 17719,
+      "latency_p95_ms": 58421,
+      "answered_by": {
+        "groq:openai/gpt-oss-20b": 19,
+        "groq:openai/gpt-oss-120b": 1
+      },
+      "per_model": {
+        "groq:openai/gpt-oss-20b": {
+          "threads": 19,
+          "intent_f1": 0.8528,
+          "field_accuracy": 0.9378,
+          "escalation_recall": 1.0
+        },
+        "groq:openai/gpt-oss-120b": {
+          "threads": 1,
+          "intent_f1": 1.0,
+          "field_accuracy": 0.9091,
+          "escalation_recall": null
+        }
+      }
+    }
   }
 }
