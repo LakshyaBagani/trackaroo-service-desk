@@ -11,6 +11,8 @@ is free it waits for the soonest one, puts the mock back as it was before that t
 so every saved answer comes from a model and the ticket numbers stay contiguous.
 
     python eval/record_demo_seed.py --agent http://127.0.0.1:8002 --mock http://127.0.0.1:8096 --pause 30
+
+Add --redo R017 to replace only that conversation in an existing seed.
 """
 import argparse
 import json
@@ -81,6 +83,79 @@ def wait_hint(tr) -> float:
     return min(secs) if secs else 120
 
 
+def record_conversation(entry, http, mock, done, pause, tries):
+    src, follows, lane, ages = entry
+    thread = json.loads(src.read_text(encoding="utf-8"))
+    thread["thread_id"] = "DEMO-" + thread["thread_id"]
+    for turn in range(len(follows) + 1):
+        if done:
+            time.sleep(pause)
+        for attempt in range(tries):
+            if attempt and mock:
+                restore_mock(mock, done)
+            http.post("/process", json=thread).raise_for_status()
+            rec = http.get("/api/tickets/" + quote(thread["thread_id"], safe="")).raise_for_status().json()
+            trace = rec["trace"]
+            model = (trace.get("llm") or {}).get("answered_by")
+            if model or not mock:
+                break
+            wait = wait_hint(trace) + 15
+            print(f"{thread['thread_id']}: no model free, waiting {wait:.0f}s", flush=True)
+            time.sleep(wait)
+        if not model:
+            sys.exit(f"{thread['thread_id']} fell back to rules (no model free). Nothing written: "
+                     "restart the agent and run again later.")
+        rec["age_min"] = ages[turn]
+        if turn == len(follows) and lane:
+            rec["lane"] = lane
+            if lane == "advisor":
+                rec["handover"] = {"by": "advisor"}
+        done.append(rec)
+        ticket = rec["ticket"]
+        print(f"{ticket['thread_id']:<14} {ticket['intent']:<17} {ticket['booking']['status']:<17} {ticket['booking'].get('ticket_id')} "
+              f"esc={ticket['escalation']['reason']:<11} lead={ticket['sales_lead']['interest']:<11} nh={ticket['needs_human']} "
+              f"adv={trace.get('advisor')} by={model}\n    reply: {trace.get('reply')}", flush=True)
+        if turn < len(follows):
+            thread = follow_up(thread, trace.get("reply"), follows[turn], turn + 2)
+
+
+def conversation_rows(lines, src_id):
+    base = "DEMO-" + src_id
+    rows = [index for index, line in enumerate(lines) if line.strip()
+            and json.loads(line)["ticket"]["thread_id"].partition("~")[0] == base]
+    if not rows:
+        raise ValueError(f"{base} is missing from the seed file")
+    return rows
+
+
+def splice(lines, rows, new_records):
+    """Only serialize the replaced rows; leave all other bytes, including line endings, alone."""
+    result = lines.copy()
+    for index, new in zip(rows, new_records, strict=True):
+        line = lines[index]
+        old, fresh = json.loads(line)["ticket"], new["ticket"]
+        if (old["thread_id"], old["booking"]["ticket_id"]) != (fresh["thread_id"], fresh["booking"]["ticket_id"]):
+            raise ValueError(f"thread or ticket number changed for {old['thread_id']}; nothing written")
+        ending = line[len(line.rstrip(b"\r\n")):]
+        result[index] = json.dumps(new, ensure_ascii=False).encode("utf-8") + ending
+    return b"".join(result)
+
+
+def redo(path, src_id, entry, http, mock, pause, tries):
+    lines = path.read_bytes().splitlines(keepends=True)
+    rows = conversation_rows(lines, src_id)
+    done = [json.loads(line) for line in lines[:rows[0]] if line.strip()]
+    start = len(done)
+    restore_mock(mock, done)
+    count = mock.get("/admin/tickets").raise_for_status().json()["count"]
+    expected = json.loads(lines[rows[0]])["ticket"]["booking"]["ticket_id"]
+    if expected != f"T{count + 1:05d}":
+        sys.exit(f"next mock ticket is T{count + 1:05d}, expected {expected}; nothing written")
+    record_conversation(entry, http, mock, done, pause, tries)
+    path.write_bytes(splice(lines, rows, done[start:]))
+    print(f"replaced {len(rows)} record(s) for DEMO-{src_id} in {path}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--agent", required=True)
@@ -88,48 +163,28 @@ def main():
     ap.add_argument("--pause", type=float, default=20, help="seconds between turns: free tiers allow ~8k tokens/min")
     ap.add_argument("--mock", help="the agent's mock, if local: when no model is free, wait, restore the mock and retry")
     ap.add_argument("--tries", type=int, default=15)
-    ap.add_argument("--only", type=int, help="record just the first N seed conversations, e.g. to redo one model mistake; "
-                                   "ticket numbers still start at T00001, so the records splice back in place")
+    scope = ap.add_mutually_exclusive_group()
+    scope.add_argument("--only", type=int, help="record just the first N seed conversations, starting at T00001")
+    scope.add_argument("--redo", metavar="SRC_ID", help="replace one conversation in the existing seed (requires --mock)")
     a = ap.parse_args()
+    if a.tries < 1:
+        ap.error("--tries must be at least 1")
+    if a.redo:
+        if not a.mock:
+            ap.error("--redo requires --mock to restore ticket numbers and slots")
+        entry = next((item for item in SEED if item[0].stem == a.redo), None)
+        if entry is None:
+            ap.error(f"{a.redo} is not in SEED")
     http = httpx.Client(base_url=a.agent.rstrip("/"), timeout=90)
     mock = httpx.Client(base_url=a.mock.rstrip("/"), timeout=30) if a.mock else None
-    if http.get("/api/tickets").json().get("items"):
+    if http.get("/api/tickets").raise_for_status().json()["items"]:
         sys.exit("the agent already has conversations: start it fresh so ticket numbers begin at T00001")
+    if a.redo:
+        redo(Path(a.out), a.redo, entry, http, mock, a.pause, a.tries)
+        return
     out = []
-    first = True
-    seed = SEED[:a.only] if a.only else SEED
-    for src, follows, lane, ages in seed:
-        th = json.loads(src.read_text(encoding="utf-8"))
-        th = {**th, "thread_id": "DEMO-" + th["thread_id"]}
-        for n in range(len(follows) + 1):
-            if not first:
-                time.sleep(a.pause)
-            first = False
-            for attempt in range(a.tries):
-                if attempt and mock:
-                    restore_mock(mock, out)
-                http.post("/process", json=th).raise_for_status()
-                rec = http.get("/api/tickets/" + quote(th["thread_id"], safe="")).json()
-                if (rec["trace"].get("llm") or {}).get("answered_by") or not mock:
-                    break
-                w = wait_hint(rec["trace"]) + 15
-                print(f"{th['thread_id']}: no model free, waiting {w:.0f}s", flush=True)
-                time.sleep(w)
-            rec["age_min"] = ages[n]
-            if n == len(follows) and lane:
-                rec["lane"] = lane
-                if lane == "advisor":
-                    rec["handover"] = {"by": "advisor"}
-            out.append(rec)
-            t, tr = rec["ticket"], rec["trace"]
-            print(f"{t['thread_id']:<14} {t['intent']:<17} {t['booking']['status']:<17} {t['booking'].get('ticket_id')} "
-                  f"esc={t['escalation']['reason']:<11} lead={t['sales_lead']['interest']:<11} nh={t['needs_human']} "
-                  f"adv={tr.get('advisor')} by={(tr.get('llm') or {}).get('answered_by')}\n    reply: {tr.get('reply')}", flush=True)
-            if not (tr.get("llm") or {}).get("answered_by"):
-                sys.exit(f"{t['thread_id']} fell back to rules (no model free). Nothing written: "
-                         "restart the agent and run again later.")
-            if n < len(follows):
-                th = follow_up(th, tr.get("reply"), follows[n], n + 2)
+    for entry in SEED[:a.only] if a.only else SEED:
+        record_conversation(entry, http, mock, out, a.pause, a.tries)
     Path(a.out).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out), encoding="utf-8")
     print(f"wrote {len(out)} records to {a.out}")
 
